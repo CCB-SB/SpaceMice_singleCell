@@ -1,9 +1,0 @@
-{
-  "permissions": {
-    "allow": [
-      "mcp__claude_ai_PubMed__search_articles",
-      "mcp__claude_ai_PubMed__get_article_metadata",
-      "Bash(python3 -)"
-    ]
-  }
-}

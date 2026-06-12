@@ -74,6 +74,18 @@ Rplots.pdf
 test.png
 __celltype_info.csv
 
+# ── Scripts — old/draft versions (underscore prefix = superseded) ────────────
+Scripts/_analysis_pathway_analysis.py
+Scripts/_analysis_performDEGAnalysis.R
+
+# ── SSHFS/NFS filesystem artifacts ───────────────────────────────────────────
+.fuse_hidden*
+.nfs*
+.~lock.*
+
+# ── Claude Code session data ──────────────────────────────────────────────────
+.claude/
+
 # ── R / Python artifacts ──────────────────────────────────────────────────────
 .Rhistory
 .RData
