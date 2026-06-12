@@ -507,7 +507,7 @@ rule plot_figure3ef:
         "Analysis/ORA_tissue_up_Space.csv",
         "Analysis/ORA_tissue_down_Space.csv",
         "Analysis/Tissue_Specific_Space.csv",
-        "colors.csv"
+        "data/colors.csv"
     output:
         "Plots_For_Paper/Figure3/ORA_CellCluster_ByTissue.pdf",
         "Plots_For_Paper/Figure3/ORA_Tissue_ByCelltype.pdf"
@@ -634,7 +634,7 @@ rule plot_figure4g:
     input:
         expand("Results/{Tissue}/DEGs/de_wilcox_for_{celltype_column}.csv",
                Tissue=TISSUES, celltype_column=config["DEG"]["celltype_column"]),
-        "Celltypes_Tissues.csv"
+        "data/Celltypes_Tissues.csv"
     params:
         tissues         = TISSUES,
         deg_method      = "wilcox",
@@ -720,8 +720,8 @@ rule plot_figureSupp9_similarity:
     input:
         expand("Results/{Tissue}/DEGs/de_wilcox_for_{celltype_column}.csv",
                Tissue=TISSUES, celltype_column=config["DEG"]["celltype_column"]),
-        "Celltypes_Tissues.csv",
-        "colors.csv"
+        "data/Celltypes_Tissues.csv",
+        "data/colors.csv"
     params:
         tissues         = TISSUES,
         deg_method      = "wilcox",
@@ -1173,8 +1173,8 @@ rule generate_supplementary_tables:
         # Data S1: sample overview
         qc_stats      = "Plots_For_Paper/Supplementary/S1/Preprocessing_QC_per_sample.csv",
         # Data S4: cell type taxonomy
-        celltype_info = "celltype_info_updated.csv",
-        celltypes_tis = "Celltypes_Tissues.csv",
+        celltype_info = "data/celltype_info_updated.csv",
+        celltypes_tis = "data/Celltypes_Tissues.csv",
         # Data S5: Wilcoxon DEGs
         degs_wilcox   = expand("Results/{Tissue}/DEGs/de_wilcox_for_{celltype_column}_FCandP_filtered.csv",
                                Tissue=TISSUES, celltype_column=config["DEG"]["celltype_column"]),
@@ -1414,7 +1414,7 @@ rule generate_paper_numbers:
     conda:
         "../envs/plotting.yaml"
     shell:
-        "Rscript generate_results_stats.R"
+        "Rscript Scripts/generate_results_stats.R"
 
 
 ##############################################################################

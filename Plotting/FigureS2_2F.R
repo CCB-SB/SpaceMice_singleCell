@@ -31,7 +31,7 @@ cat_legend <- Legend(
   labels_gp = gpar(fontsize = 6)
 )
 
-colors_df <- read.csv("colors.csv")
+colors_df <- read.csv("data/colors.csv")
 color_v <- colors_df$Color
 names(color_v) <- colors_df$ID
 

@@ -8,7 +8,7 @@ W_CM <- 7.25 * 2.54   # 18.4 cm
 H_CM <- 9.00 * 2.54   # 22.9 cm
 PANEL_IN <- W_CM * 0.5 / 2.54   # half-page square panel
 
-colors <- read.csv("colors.csv")
+colors <- read.csv("data/colors.csv")
 color_v <- colors$Color
 names(color_v) <- colors$ID
 

@@ -5,7 +5,7 @@ library(data.table)
 
 source("Unknown_Rscripts/Plots_theme.R")
 
-colors = fread("colors.csv", strip.white = F)
+colors = fread("data/colors.csv", strip.white = F)
 color_v = colors$Color
 names(color_v) = colors$ID
 

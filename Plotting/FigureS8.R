@@ -178,7 +178,7 @@ if (is.na(pw_collected)[1]) {
   quit(save = "no", status = 0)
 }
 pw_collected <- pw_collected[pw_collected$P.value < 0.05,]
-colors_df <- fread("colors.csv", strip.white = FALSE)
+colors_df <- fread("data/colors.csv", strip.white = FALSE)
 color_v <- colors_df$Color
 names(color_v) <- colors_df$ID
 

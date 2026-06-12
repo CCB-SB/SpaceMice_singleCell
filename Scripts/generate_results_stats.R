@@ -128,7 +128,7 @@ p(sprintf("_Generated: %s_\n", format(Sys.time(), "%Y-%m-%d %H:%M:%S")))
 ################################################################################
 ph("SECTION 1 — Dataset Overview (cell counts)")
 
-ct_info <- read.csv("celltype_info_updated.csv")
+ct_info <- read.csv("data/celltype_info_updated.csv")
 
 # Cell counts come from pre-computed CSVs written by export_cell_counts.R.
 # If the CSVs don't exist yet, run:

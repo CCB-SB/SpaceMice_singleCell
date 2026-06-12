@@ -7,11 +7,11 @@ library(aplot)
 
 source("Unknown_Rscripts/Plots_theme.R")
 
-colors <- read.csv("colors.csv")
+colors <- read.csv("data/colors.csv")
 color_v <- colors$Color
 names(color_v) <- colors$ID
 
-celltype_overview <- read.csv("celltype_info_updated.csv")
+celltype_overview <- read.csv("data/celltype_info_updated.csv")
 
 sample_list <- NA
 Tissues <- snakemake@params$tissues

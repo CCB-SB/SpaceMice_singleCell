@@ -5,7 +5,7 @@ library(cowplot)
 
 source("Unknown_Rscripts/Plots_theme.R")
 
-colors <- read.csv("colors.csv")
+colors <- read.csv("data/colors.csv")
 color_v <- colors$Color
 names(color_v) <- colors$ID
 

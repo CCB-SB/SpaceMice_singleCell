@@ -7,7 +7,7 @@ source("Unknown_Rscripts/Plots_theme.R")
 
 TOP_N <- 4
 
-tissue_colors <- read.csv("colors.csv")
+tissue_colors <- read.csv("data/colors.csv")
 tissue_col_v  <- setNames(tissue_colors$Color, tissue_colors$ID)
 
 celltype_colors <- c(

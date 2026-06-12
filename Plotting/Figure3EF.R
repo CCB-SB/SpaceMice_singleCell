@@ -9,7 +9,7 @@ TOP_N      <- 4
 TOP_GROUPS <- c("Endothelial cell", "Glia cell", "Immune Cell")
 
 # ── tissue colors (for panel E: stacked by tissue) ───────────────────────────
-tissue_colors <- read.csv("colors.csv")
+tissue_colors <- read.csv("data/colors.csv")
 tissue_col_v  <- setNames(tissue_colors$Color, tissue_colors$ID)
 
 # ── cell-cluster overview colors (for panel E group strips) ──────────────────

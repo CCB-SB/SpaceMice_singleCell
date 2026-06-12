@@ -8,7 +8,7 @@ Tissues          <- snakemake@params$tissues
 deg_method       <- snakemake@params$deg_method
 celltype_column  <- snakemake@params$celltype_column
 
-celltype_overview <- read.csv("Celltypes_Tissues.csv")
+celltype_overview <- read.csv("data/Celltypes_Tissues.csv")
 
 degs_unfiltered <- NA
 for (tissue in Tissues){

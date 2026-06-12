@@ -16,7 +16,7 @@ source("Unknown_Rscripts/Plots_theme.R")
 W_CM <- 7.25 * 2.54   # 18.4 cm
 H_CM <- 9.00 * 2.54   # 22.9 cm
 
-colors <- fread("colors.csv", strip.white = FALSE)
+colors <- fread("data/colors.csv", strip.white = FALSE)
 color_v <- colors$Color
 names(color_v) <- colors$ID
 
@@ -26,7 +26,7 @@ celltype_column <- snakemake@params$celltype_column
 
 dir.create(snakemake@output[[3]], showWarnings = FALSE, recursive = TRUE)
 
-celltype_overview <- read.csv("Celltypes_Tissues.csv")
+celltype_overview <- read.csv("data/Celltypes_Tissues.csv")
 
 # Load DEGs (SPY comparison: HC vs LAR in 3-month mice)
 degs_collected <- NULL

@@ -11,7 +11,7 @@ dataset <- read.csv("Results/QPCA_Celltype_Tissue.csv")
 
 
 Tissues <- snakemake@params$tissues
-colors = fread("colors.csv", strip.white = F)
+colors = fread("data/colors.csv", strip.white = F)
 color_v = colors$Color
 names(color_v) = colors$ID
 

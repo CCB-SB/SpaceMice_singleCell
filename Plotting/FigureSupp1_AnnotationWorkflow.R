@@ -20,13 +20,13 @@ label_col <- function(hex) {
 space_mice <- readRDS("/local/s8frgran/Space_Mice_SingleCell/data/data/Complete_Dataset/AnnotatedObject_cleaned_union_new_2.rds")
 
 # Abbreviation lookup from celltype_info_updated.csv
-ct_info  <- tryCatch(read.csv("celltype_info_updated.csv", stringsAsFactors = FALSE),
+ct_info  <- tryCatch(read.csv("data/celltype_info_updated.csv", stringsAsFactors = FALSE),
                      error = function(e) data.frame())
 abbr_map <- if (nrow(ct_info) > 0 && "abbreviation" %in% names(ct_info))
   setNames(ct_info$abbreviation, ct_info$CellOntology_Name) else character(0)
 abbrev <- function(x) ifelse(x %in% names(abbr_map), abbr_map[x], x)
 
-colors  <- read.csv("colors.csv", stringsAsFactors = FALSE)
+colors  <- read.csv("data/colors.csv", stringsAsFactors = FALSE)
 color_v <- setNames(colors$Color, colors$ID)
 
 umap_mat <- Embeddings(space_mice, "umap")

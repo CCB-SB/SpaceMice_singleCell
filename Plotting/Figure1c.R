@@ -10,7 +10,7 @@ library(grid)
 library(png)
 
 
-colors = fread("colors.csv", strip.white = F)
+colors = fread("data/colors.csv", strip.white = F)
 color_v = colors$Color
 names(color_v) = colors$ID
 

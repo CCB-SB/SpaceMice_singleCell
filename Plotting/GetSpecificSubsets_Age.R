@@ -6,7 +6,7 @@ library(data.table)
 library(cowplot)
 
 Tissues <-  c("Aorta", "BAT", "Blood", "Bone", "Diaphragm","Eye", "GAT", "Heart_Atria", "Heart_Ventricles", "Large_Intestine", "Limb_Muscle", "Liver", "Lung" , "Kidney", "Mammary","Marrow", "MAT","Myeloid_Cerebellum", "Myeloid_Forebrain", "Myeloid_Hippocampus", "Non-myeloid_Hippocampus", "Non-myeloid_Cerebellum", "Non-myeloid_Forebrain", "Pancreas", "SCAT", "Skeletal_Stem_Cells", "Spleen", "Thymus", "Skeletal_Stem_Cells")
-celltype_overview <- read.csv("Celltypes_Tissues.csv")
+celltype_overview <- read.csv("data/Celltypes_Tissues.csv")
 ###############################################################################
 ##################### Get the tissue/ cell type specific signal ###############
 degs_unfiltered <- NA

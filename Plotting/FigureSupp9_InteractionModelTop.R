@@ -10,7 +10,7 @@ source("Unknown_Rscripts/Plots_theme.R")
 W_IN <- 7.25
 H_IN <- 9.00
 
-colors  <- read.csv("colors.csv", stringsAsFactors = FALSE)
+colors  <- read.csv("data/colors.csv", stringsAsFactors = FALSE)
 color_v <- setNames(colors$Color, colors$ID)
 
 int_dat <- tryCatch(

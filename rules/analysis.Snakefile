@@ -68,7 +68,7 @@ rule pathway_analysis_python:
     GSEA_WORKERS={params.workers} \
     GSEA_MIN_SIZE={params.min_size} \
     GSEA_MAX_SIZE={params.max_size} \
-    python PathwayAnalysis_Python_New.py > {log} 2>&1
+    python Scripts/PathwayAnalysis_Python_New.py > {log} 2>&1
     """
     
 

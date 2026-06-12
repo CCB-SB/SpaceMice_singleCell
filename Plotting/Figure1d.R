@@ -34,7 +34,7 @@ set.seed(42)
 #space_mice$age[space_mice$age == 9] <- 8
 
 print("START PLOTTING")
-colors = fread("colors.csv", strip.white = F)
+colors = fread("data/colors.csv", strip.white = F)
 color_v = colors$Color
 names(color_v) = colors$ID
 

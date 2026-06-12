@@ -18,7 +18,7 @@ space_mice <- readRDS(snakemake@input[[1]])
 space_mice <- RunUMAP(space_mice, dims = 1:15, n.neighbors = 5, n.epochs = 3000, min.dist =  0.1, spread = 0.1)
 space_mice$age[space_mice$age == 4] <- 3
 space_mice$age[space_mice$age == 9] <- 8
-colors = fread("colors.csv", strip.white = F)
+colors = fread("data/colors.csv", strip.white = F)
 color_v = colors$Color
 names(color_v) = colors$ID
 
