@@ -1,0 +1,27 @@
+
+annotation.Snakefile: 
+Generating a Automatic Annotation for a tissue and incorporating and plotting the manual annotation into the saved seurat file.
+
+	Rule includeManualAnnotation
+	Includes writing the manual Annotation into the pre-processed Seurat-Object using the includeManualAnnotation Function. 
+	As Input it uses the cell to annotation mapping that should be saved as CelltypeMapping_{Tissue}.csv in the ManualAnnotation folder 
+	and saves the output as AnnotatedObject.rds file in the Results/{Tissue}/ folder.
+
+	Rule getAutomaticAnnotation
+	Generates a automatic annotation of the given pre-processed tissue and saves a plot to the Results/{Tissue}/{AnnotationMethod}/Annotation.pdf file
+	# Available for the following Automatic Annotation Methods : None, planned for: SCMap, SingleR, AUCell, SeurIntegration
+
+	Rule plotManualAnnotation
+	Plots the Annotation saved in the AnnotatedObject.rds file
+
+
+plotting.Snakefile:
+	rule evaluateCellTypeComposition
+	rule plotManualAnnotation
+	rule plotDEGResults
+
+
+preprocessing.Snakefile
+
+
+

@@ -1,0 +1,53 @@
+ID,Color
+Aorta,#ff7733ff
+BAT,#6e6ef7ff
+Blood,#ff33ffff
+Bone,#f0f042ff
+Diaphragm,#ffbb33ff
+Eye,#ff3377ff
+GAT,#3131e8ff
+Heart_Atria,#4b862dff
+Heart_Ventricles,#56c91dff
+Kidney,#bb33ffff
+Large_Intestine,#1ae51aff
+Limb_Muscle,#ff80d4ff
+Liver,#33ff76ff
+Lung,#00cc88ff
+Mammary,#33ffffff
+Marrow,#c20ac2ff
+MAT,#1f1fadff
+Myeloid_Cerebellum,#ff0000ff
+Myeloid_Forebrain,#ff6666ff
+Myeloid_Hippocampus,#ff3333ff
+Non-myeloid_Hippocampus,#a11111ff
+Non-myeloid_Cerebellum,#720d0dff
+Non-myeloid_Forebrain,#cf1616ff
+Pancreas,#33bbffff
+SCAT,#b3b3ffff
+Skeletal,#c2c20aff
+Skin,#15514a
+Spleen,#004de5ff
+Thymus,#7733ffff
+3MHC,#e76f51
+12MHC,#e9c46a
+3MLAR,#f4a261
+12MLAR,#457b9d
+"Skeletal_Stem_Cells
+",#c2c20aff
+Kidney,#bb33ffff
+HC,#e76f51
+LAR,#457b9d
+4,#ECC846
+9,#480091
+Skeletal_Stem_Cells,#c2c20aff
+Heart Atria,#4b862dff
+Heart Ventricles,#56c91dff
+Large Intestine,#1ae51aff
+Limb Muscle,#ff80d4ff
+Myeloid Cerebellum,#ff0000ff
+Myeloid Forebrain,#ff6666ff
+Myeloid Hippocampus,#ff3333ff
+Non-myeloid Hippocampus,#a11111ff
+Non-myeloid Cerebellum,#720d0dff
+Non-myeloid Forebrain,#cf1616ff
+Skeletal Stem Cells,#c2c20aff

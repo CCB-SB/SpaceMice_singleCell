@@ -1,0 +1,12 @@
+BatchCorrection_Usage: 
+  UseBC: true 
+
+# Annotation
+automaticAnnotation: 
+  Method: "SCMap" # Choose Automatic Annotation Method out of ["SCMap", "AUCell", "SeurIntegration", "SingleR"]
+  AUCell-Tissue: "" # If using AUCell: You can choose the Tissue here to refine the automatic Annotation
+  metaData: "manual_annotation" # Name of the meta-data coulmn in the reference-dataset that contains the celltype-information
+  reference: "Results/Diaphragm/AnnotatedObject.rds" # Reference dataset used for the automatic annotation
+#  metaData:  "cell_ontology_class"		
+#  reference: "data/TabulaMurisSenis/tabula-muris-senis-droplet-processed-official-annotations.rds",
+

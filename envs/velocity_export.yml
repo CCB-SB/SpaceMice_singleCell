@@ -1,0 +1,14 @@
+name: velocity-export
+
+channels:
+  - conda-forge
+  - bioconda
+  - defaults
+
+dependencies:
+  - r-base=4.3
+  - r-seurat
+  - r-reticulate
+  - python>=3.9
+  - anndata
+  - numpy

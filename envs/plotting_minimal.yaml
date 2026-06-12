@@ -1,0 +1,13 @@
+name: plotting_minimal
+channels:
+  - conda-forge
+  - defaults
+dependencies:
+  - r-base=4.3
+  - r-ggplot2=3.4.4
+  - r-dplyr
+  - r-tidyr
+  - r-stringr
+  - r-cowplot
+  - r-scales
+  - r-svglite

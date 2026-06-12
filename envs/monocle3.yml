@@ -1,0 +1,15 @@
+name: monocle3
+# Used by: monocle_trajectory_analysis (currently commented out)
+channels:
+  - conda-forge
+  - bioconda
+  - defaults
+dependencies:
+  - r-base=4.3
+  - r-seurat
+  - bioconductor-monocle3
+  - bioconductor-singlecellexperiment
+  - bioconductor-batchelor
+  - r-ggplot2
+  - r-dplyr
+  - r-patchwork

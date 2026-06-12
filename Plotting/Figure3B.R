@@ -1,0 +1,51 @@
+library(ggplot2)
+library(cowplot)
+library(stringr)
+
+source("Unknown_Rscripts/Plots_theme.R")
+
+colors <- read.csv("colors.csv")
+color_v <- colors$Color
+names(color_v) <- colors$ID
+
+tissue_specific <- read.csv("Analysis/Tissue_Specific_Space.csv")
+tissue_specific <- tissue_specific[!is.na(tissue_specific$Tissue) & tissue_specific$Tissue != "", ]
+
+# Classify each gene per tissue: only up, only down, or mixed
+tissues <- unique(tissue_specific$Tissue)
+freq <- do.call(rbind, lapply(tissues, function(tis) {
+  sub      <- tissue_specific[tissue_specific$Tissue == tis, ]
+  gene_dir <- tapply(sub$category, sub$gene, function(cats) {
+    u <- unique(cats)
+    if (length(u) == 1 && u == "Sig. upregulated")        "Up"
+    else if (length(u) == 1 && u == "Sig. downregulated") "Down"
+    else "Mixed"
+  })
+  data.frame(Group     = tis,
+             direction = c("Up", "Down", "Mixed"),
+             freq      = c(sum(gene_dir == "Up"),
+                           sum(gene_dir == "Down"),
+                           sum(gene_dir == "Mixed")),
+             stringsAsFactors = FALSE)
+}))
+
+# Order x-axis by total gene count descending
+total <- tapply(freq$freq, freq$Group, sum)
+freq$Group <- str_replace_all(freq$Group, "_", " ")
+total <- setNames(total, str_replace_all(names(total), "_", " "))
+freq$Group <- factor(freq$Group, levels = names(sort(total, decreasing = TRUE)))
+freq$direction <- factor(freq$direction, levels = c("Up", "Mixed", "Down"))
+
+plot <- ggplot(freq, aes(x = Group, y = freq, fill = Group, color = Group, alpha = direction)) +
+  geom_bar(stat = "identity", width = 0.7) +
+  scale_alpha_manual(values = c("Up" = 1, "Mixed" = 0.6, "Down" = 0.25),
+                     name = "Direction") +
+  theme_mouseonaut() +
+  scale_fill_manual(values = color_v) +
+  scale_color_manual(values = color_v) +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1)) +
+  xlab("") +
+  ylab("No. Tissue\nSpecific DEGs") +
+  guides(fill = "none", color = "none")
+save_plot(snakemake@output[[1]], plot, height = 5, width = 6, unit = "cm")
+

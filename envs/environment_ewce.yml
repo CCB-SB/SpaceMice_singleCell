@@ -1,0 +1,13 @@
+name: ewce
+# Used by: perform_EWCE_Analysis
+channels:
+  - conda-forge
+  - bioconda
+  - defaults
+dependencies:
+  - r-base=4.3
+  - r-seurat
+  - r-data.table
+  - bioconductor-ewce
+  - r-pbapply
+  - r-ggdendro

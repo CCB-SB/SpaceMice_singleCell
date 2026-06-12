@@ -1,0 +1,143 @@
+library(org.Mm.eg.db)
+library(clusterProfiler)
+library(stringr)
+library(simplifyEnrichment)
+
+local_tmp <- file.path(getwd(), ".ora_tmp")
+dir.create(local_tmp, showWarnings = FALSE)
+Sys.setenv(TMPDIR = local_tmp)
+
+
+performGOAnalysis <- function(candidate_list) {
+  pw_collected <- NA
+  for (tissue in names(candidate_list)) {
+    tmp <- candidate_list[[tissue]]
+    if (length(tmp) == 0) next
+    eg <- tryCatch(
+      bitr(str_to_title(tmp), fromType = "ALIAS", toType = "ENTREZID", OrgDb = "org.Mm.eg.db"),
+      error = function(e) { message("bitr failed for ", tissue, ": ", conditionMessage(e)); NULL }
+    )
+    if (is.null(eg) || nrow(eg) == 0) next
+    eg <- eg[!duplicated(eg$ALIAS), ]
+    ego <- enrichGO(gene          = eg$ENTREZID,
+                    OrgDb         = org.Mm.eg.db,
+                    ont           = "ALL",
+                    pAdjustMethod = "BH",
+                    pvalueCutoff  = 0.05,
+                    minGSSize     = 10,   # min GO term size (background)
+                    maxGSSize     = 500,  # exclude very broad terms
+                    readable      = TRUE)
+    if (is.null(ego)) next
+    pw <- ego@result
+    if (nrow(pw) == 0) next
+    pw$tissue <- tissue
+    if (is.na(pw_collected)[1]) pw_collected <- pw else pw_collected <- rbind(pw_collected, pw)
+  }
+  pw_collected
+}
+
+
+get_similarity_wordcloud <- function(goids, go_name) {
+  list <- NA
+  list_names <- NA
+  mat <- GO_similarity(goids, db = "org.Mm.eg.db", ont = "BP")
+  if (!is.null(ncol(mat)) && ncol(mat) > 1) {
+    cl <- binary_cut(mat)
+    list <- lapply(1:max(cl), function(i) rownames(mat)[cl == i])
+    list_names <- lapply(list, function(l) go_name[goids %in% l])
+  }
+  mat <- GO_similarity(goids[!goids %in% unlist(list)], db = "org.Mm.eg.db", ont = "CC")
+  if (!is.null(ncol(mat)) && ncol(mat) > 1) {
+    cl <- binary_cut(mat)
+    list_tmp  <- c(list, lapply(1:max(cl), function(i) rownames(mat)[cl == i]))
+    list_names <- c(list_names, lapply(list_tmp, function(l) go_name[goids %in% l]))
+    list <- c(list, list_tmp)
+  }
+  mat <- GO_similarity(goids[!goids %in% unlist(list)], db = "org.Mm.eg.db", ont = "MF")
+  if (!is.null(ncol(mat)) && ncol(mat) > 1) {
+    cl <- binary_cut(mat)
+    list_tmp  <- c(list, lapply(1:max(cl), function(i) rownames(mat)[cl == i]))
+    list_names <- c(list_names, lapply(list_tmp, function(l) go_name[goids %in% l]))
+    list <- c(list, list_tmp)
+  }
+  Wordcloud <- sapply(list_names, function(l) {
+    tryCatch({
+      if (length(l) < 2) return("")
+      count <- count_words(unique(l))
+      if (!isTRUE(is.data.frame(count)) || !isTRUE(nrow(count) > 0)) return("")
+      count <- count[!is.na(count$freq) & count$freq > 1, ]
+      if (!isTRUE(nrow(count) > 0)) return("")
+      if (isTRUE(nrow(count) > 10)) count <- count[order(count$freq, decreasing = TRUE)[seq_len(10)], ]
+      paste(count$word, collapse = ",")
+    }, error = function(e) "")
+  })
+  Wordcloud_pw <- sapply(goids, function(id)
+    Wordcloud[sapply(seq_along(list), function(i) id %in% list[[i]])][1])
+  data.frame(ID = goids, Description = go_name, wordcloud = Wordcloud_pw)
+}
+
+
+# Build gene list per group, optionally filtered by category
+make_gene_list <- function(df, group_col, filter_cat = NULL) {
+  groups <- unique(df[[group_col]])
+  groups <- groups[!is.na(groups) & groups != ""]
+  l <- lapply(groups, function(g) {
+    sub <- df[df[[group_col]] == g, ]
+    if (!is.null(filter_cat)) sub <- sub[sub$category == filter_cat, ]
+    unique(as.character(sub$gene[!is.na(sub$gene)]))
+  })
+  setNames(l, groups)
+}
+
+
+# Full ORA pipeline: run GO, add wordcloud, merge, write CSV
+# MIN_GENES: skip ORA for groups with fewer genes (avoids spurious hits from
+#             broad GO terms when the input set is tiny, e.g. 1-2 genes)
+run_ora <- function(gene_list, output_path, min_genes = 5) {
+  gene_list <- gene_list[!is.na(names(gene_list)) & names(gene_list) != ""]
+  gene_list <- gene_list[sapply(gene_list, length) >= min_genes]
+  if (length(gene_list) == 0) {
+    write.csv(data.frame(), output_path)
+    return(invisible(NULL))
+  }
+  pw <- performGOAnalysis(gene_list)
+  if (is.null(pw) || (length(pw) == 1 && is.na(pw))) {
+    write.csv(data.frame(), output_path)
+    return(invisible(NULL))
+  }
+  pw_coll <- NA
+  for (group in unique(pw$tissue)) {
+    pw_sub <- pw[pw$tissue == group, ]
+    pw_sub <- pw_sub[order(pw_sub$p.adjust), ][seq_len(min(10, nrow(pw_sub))), ]
+    df <- tryCatch(
+      get_similarity_wordcloud(pw_sub$ID, pw_sub$Description),
+      error = function(e) {
+        message("get_similarity_wordcloud failed for ", group, ": ", conditionMessage(e),
+                " — writing results without wordcloud")
+        data.frame(ID = pw_sub$ID, Description = pw_sub$Description,
+                   wordcloud = NA_character_)
+      }
+    )
+    df$group <- group
+    if (is.na(pw_coll)[1]) pw_coll <- df else pw_coll <- rbind(pw_coll, df)
+  }
+  pw_coll$tissue <- pw_coll$group
+  pw_merged <- merge(pw_coll, pw, by = c("ID", "Description", "tissue"))
+  write.csv(pw_merged, output_path)
+}
+
+
+################ Run ORA for tissue-specific genes ################################
+tissue_specific <- read.csv("Analysis/Tissue_Specific_Space.csv")
+
+run_ora(make_gene_list(tissue_specific, "Tissue"),                        snakemake@output[[1]])
+run_ora(make_gene_list(tissue_specific, "Tissue", "Sig. upregulated"),   snakemake@output[[2]])
+run_ora(make_gene_list(tissue_specific, "Tissue", "Sig. downregulated"), snakemake@output[[3]])
+
+
+################ Run ORA for cell-cluster-specific genes ##########################
+cellgroup_specific <- read.csv("Analysis/Cellcluster_Specific_Space.csv")
+
+run_ora(make_gene_list(cellgroup_specific, "celltype_overview2"),                        snakemake@output[[4]])
+run_ora(make_gene_list(cellgroup_specific, "celltype_overview2", "Sig. upregulated"),   snakemake@output[[5]])
+run_ora(make_gene_list(cellgroup_specific, "celltype_overview2", "Sig. downregulated"), snakemake@output[[6]])

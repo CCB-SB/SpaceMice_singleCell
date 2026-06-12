@@ -1,0 +1,32 @@
+
+ProjectName: "Space_Mice"
+
+Conda: 
+  useExistingConda: false
+
+Preprocessing: 
+  soupXandDoubletFinder: true # Set to false ONLY IF already done before.
+  soupX_genes: [] # if the automatic soupX fails, you can define the gene-set manually here 
+
+filtering: 
+  min_features: 200
+  max_features: 2500
+  mt_RNA: 10 # reasonable choices: 5 or 10 (for mouse and human data)
+  min_number_cells: 50 # Must be higher than nDims for Dimensionality Reduction
+
+# Combining the samples
+
+normalization: "Default" # Choose from "SCT" and "Default"
+
+dimRedAndClust: 
+  nDims: 30 # Number of Dimensions used in UMAP
+  npcs: 100 # Number of principal components calculated in PCA
+  resolution: 0.8 # Clustering Resolution
+  
+BatchCorrection: 
+  Method: "Harmony" # Choose Batch-Correction Method out of [Integration, Harmony]
+  Factors: ["orig.ident", "group"] # Choose Batch-Factors to correct (sample and batch are recommended)
+  
+#Embedding: 
+#  Vars: ["orig.ident", "seurat_clusters", "group"]
+

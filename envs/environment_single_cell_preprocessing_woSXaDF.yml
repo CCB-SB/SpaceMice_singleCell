@@ -1,0 +1,19 @@
+name: single-cell-preprocessing
+# Used by: preprocessing rules (without SoupX/DoubletFinder)
+channels:
+  - conda-forge
+  - bioconda
+  - defaults
+dependencies:
+  - r-base=4.3
+  - r-seurat
+  - r-seuratobject
+  - r-seuratdisk
+  - r-harmony
+  - r-hdf5r
+  - r-ggplot2
+  - r-dplyr
+  - r-tidyr
+  - r-rmarkdown
+  - r-matrix
+  - bioconductor-glmgampoi

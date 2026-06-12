@@ -1,0 +1,6 @@
+Conda: 
+  useExistingConda: false
+
+MetaData:
+  File: "data/sample_information.csv"
+

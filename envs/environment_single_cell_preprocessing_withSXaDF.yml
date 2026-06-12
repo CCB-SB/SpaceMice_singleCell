@@ -1,0 +1,20 @@
+name: scPipeline_preprocessing_withSXaDF
+# Used by: preprocessing rules (Seurat + SoupX + DoubletFinder)
+# Also used manually for interactive processing and plotting not yet in the pipeline
+channels:
+  - conda-forge
+  - bioconda
+  - defaults
+dependencies:
+  - r-base=4.3
+  - r-seurat
+  - r-soupx
+  - r-doubletfinder
+  - r-harmony
+  - r-seuratobject
+  - r-ggplot2
+  - r-dplyr
+  - r-tidyr
+  - r-rmarkdown
+  - r-matrix
+  - bioconductor-singlecellexperiment

@@ -1,0 +1,84 @@
+
+# Analysis
+
+PVCA: 
+  Vars: ["age", "group"]
+
+CelltypeComposition: 
+  metadata_column: "CellOntology_Name"
+  
+
+Comparisons: 
+  comp1: 
+    v1: "HC"
+    v2: "LAR"
+    metadata: "group"
+  comp2: 
+    v1: "HC"
+    v2: "LAR"
+    metadata: "group"
+    subset_group: 4
+    subset_column: "age"
+  comp3: 
+    v1: "HC"
+    v2: "LAR"
+    metadata: "group"
+    subset_group: 9
+    subset_column: "age"
+  comp4: 
+    v1: 4
+    v2: 9
+    metadata: "age"
+    subset_group: "HC"
+    subset_column: "group"
+  comp5: 
+    v1: 4
+    v2: 9
+    metadata: "age"
+    subset_group: "LAR"
+    subset_column: "group"
+
+
+EWCE: 
+  category2: "group"
+  category1: "CellOntology_Name"
+
+DEG: 
+  method: ["limma-voom", "wilcox"]
+  celltype_column: "CellOntology_Name"
+  latent_variables: ["sample"]
+
+enrichment:
+    categories:
+        - '10090-gene-go-biologicalprocess'
+        - '10090-gene-go-cellularcomponent'
+        - '10090-gene-go-molecularfunction'
+        - '10090-gene-kegg-pathways'
+        - '10090-gene-reactome-pathways'
+        - '10090-gene-pfam-proteinfamilies'
+        - '10090-gene-wikipathways'
+    organism:
+        - 10116 # Mus Musculus  # 9606 #human
+
+GSEA:
+  rank_method: ["genetrail", "signed_p", "pval"]   # options: genetrail | pval | logfc | signed_p
+  trim_n: 800                # genes kept (top+bottom combined); 0 = no trim
+  permut: 1000
+  threads: 2                 # threads per gseapy call
+  workers: 8                 # parallel tissue/celltype workers
+  min_size: 10               # minimum gene-set size
+  max_size: 500              # maximum gene-set size
+  gene_sets: ["go", "msigdb", "hallmark"]  # go=m5.go, msigdb=m2.all, hallmark=mh.all (mouse)
+  direction: ["all", "up", "down"]          # all=both, up=upregulated only, down=downregulated only
+
+
+velocity:
+  loom_dir: "/local/s8frgran/Space_Mice_SingleCell/Working_Dir/Space_Mice_SingleCell/data"
+
+Monocle:
+  progenitor_cell_type: "Hematopoetic Precursor Cells (HPC)"
+
+CellChat:
+  DB: "mouse"
+
+

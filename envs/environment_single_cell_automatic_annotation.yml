@@ -1,0 +1,16 @@
+name: single-cell-automatic-annotation
+# Used by: annotation rules (AUCell, SingleR, scmap)
+channels:
+  - conda-forge
+  - bioconda
+  - defaults
+dependencies:
+  - r-base=4.3
+  - r-seurat
+  - r-seuratobject
+  - r-dplyr
+  - r-tidyr
+  - bioconductor-aucell
+  - bioconductor-scmap
+  - bioconductor-singlecellexperiment
+  - bioconductor-singler

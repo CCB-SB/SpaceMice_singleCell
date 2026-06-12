@@ -1,0 +1,28 @@
+name: single-cell-analysis
+# Used by: evaluateCellTypeComposition, getQPCA, pathway_tissue_overview
+# Confirmed working: R=4.3.3, Seurat=5.3.0 (hash fa6bb36f)
+channels:
+  - conda-forge
+  - bioconda
+  - defaults
+dependencies:
+  - r-base=4.3
+  - r-seurat
+  - r-ggplot2
+  - r-dplyr
+  - r-tidyr
+  - r-patchwork
+  - r-cowplot
+  - r-viridis
+  - r-ggrepel
+  - r-ggforce
+  - r-rmarkdown
+  - bioconductor-limma
+  - bioconductor-edger
+  - bioconductor-mast
+  - bioconductor-pvca
+  - bioconductor-clusterprofiler
+  - bioconductor-org.mm.eg.db
+  - r-svglite
+  - r-rsvg
+  - r-png

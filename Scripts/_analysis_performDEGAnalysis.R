@@ -1,0 +1,106 @@
+suppressPackageStartupMessages(library(dplyr))
+suppressPackageStartupMessages(library(yaml))
+suppressPackageStartupMessages(library(Seurat))
+suppressPackageStartupMessages(library(ggplot2))
+suppressPackageStartupMessages(library(data.table))
+suppressPackageStartupMessages(library(stringr))
+suppressPackageStartupMessages(library(SingleCellExperiment))
+suppressPackageStartupMessages(library(Seurat))
+suppressPackageStartupMessages(library(muscat))
+suppressPackageStartupMessages(library(limma))
+suppressPackageStartupMessages(library(data.table))
+suppressPackageStartupMessages(library(pbapply))
+suppressPackageStartupMessages(library(cowplot))
+
+source("Scripts/Functions/VolcanoPlot.R")
+source("Scripts/Functions/DEG_analysis.R")
+set.seed(42)
+
+# Redirect comsole output to log file
+#log <- file(snakemake@log[[1]], open="wt")
+#sink(log)
+
+config <- yaml.load_file(snakemake@params$config) 
+filename = snakemake@input[[1]]
+latent_vars = config$DEG$latent_variables
+celltypes = snakemake@params$celltypes
+test = snakemake@params$deg_method
+
+pbmc <- readRDS(filename)
+pbmc <- NormalizeData(pbmc, assay="RNA")
+
+deg_list <- NA
+print(config$Comparisons[[comparison]])
+stop()
+
+for (i in c(1: length(config$Comparisons))){
+  comparison <- names(config$Comparisons)[i]
+  meta_data_column <- config$Comparisons[[comparison]]$metadata
+  group1 <- config$Comparisons[[comparison]]$v1
+  group2 <- config$Comparisons[[comparison]]$v2
+  
+  # Load comparison details from config file
+  if ("subset_group" %in% names(config$Comparisons[[comparison]])){
+    subset_group <- config$Comparisons[[comparison]]$subset_group
+    subset_column <- config$Comparisons[[comparison]]$subset_column
+    pbmc$Test <- pbmc[[subset_column]]
+    pbmc_test <- subset(pbmc, subset = Test == subset_group)
+  } else {
+    subset_group <- ""
+    subset_column <- ""
+    pbmc_test <- pbmc
+  }
+  
+  # change group names if they start with a number 
+  if (substr(pbmc_test[[meta_data_column]][1,1], 1, 1) %in% as.character(c(0:9))) {
+    group1 <- paste("group_", as.character(config$Comparisons[[comparison]]$v1), sep="" )
+    group2 <- paste("group_", as.character(config$Comparisons[[comparison]]$v2), sep="" )
+    pbmc_test[[meta_data_column]] <- lapply(pbmc_test[[meta_data_column]], function(x) paste("group_", as.character(x), sep="" ))
+  }
+
+  #### Get the DEGs for each celltype separately ####
+  if (test %in% c("wilcox", "bimod", "roc", "t", "negbinom", "poisson", "LR", "MAST", "DESeq2")) {
+    degs <- getDEGsCelltypeSeparated_Seurat(pbmc_test, group2, group1, meta_data_column,celltypes, test.use = test,  latent_vars = latent_vars)
+  } else if (test %in% c("edgeR", "limma-voom", "DESeq2", "limma-trend")){
+    degs <- getDEGsCelltypeSeparated_muskat(pbmc_test, group1, group2, meta_data_column,celltypes, test.use = test)
+  } else {stop(paste(test, " is not a valid DEG-analysis. Please choose one of the following: "))}
+
+  if((is.na(degs)[1])) next
+  
+  # Mark de-regulated DEGs
+  degs$category <- unlist(lapply(1:length(degs$avg_log2FC), function(i) {
+    if(degs$p_val_adj[i] < 0.05 & degs$avg_log2FC[i]>0.5){"Sig. upregulated"} 
+    else if (degs$p_val_adj[i] < 0.05 & degs$avg_log2FC[i]<(-0.5)) {"Sig. downregulated"} 
+    else {"Not deregulated"}
+  }))
+  degs$category <- as.factor(degs$category)
+  degs$genes <- rownames(degs)
+  degs$contrast <- paste(group1, "vs", group2, sep = "")
+  degs$meta_data_column <- meta_data_column
+  degs$subset_group = subset_group
+  degs$subset_column = subset_column
+  
+  # Plot Vulcano-Plot and Save DEG list
+  p <- make_volcano_plot(setDT(degs), fc_limit=0.5, show_label=T)
+  #sink()
+  dir.create(snakemake@output[[3]], showWarnings = T)
+  print(paste(snakemake@output[[3]], "/volcano", paste(meta_data_column, group1, group2, sep="_"), ".pdf", sep=""))
+  save_plot(paste(snakemake@output[[3]], "/volcano_", comparison, ".pdf", sep=""), p , base_width = 50* length(unique(degs$celltype)), base_height = 70, unit = "mm", limitsize = F)
+  #sink(log)
+  
+  if (is.na(deg_list)[1]) {deg_list <- degs} else {deg_list <- rbind(deg_list, degs)}
+  
+}
+print("here")
+for (i in 1:10)
+{
+  print(i)
+  date_time<-Sys.time()
+  while((as.numeric(Sys.time()) - as.numeric(date_time))<2.5){} #dummy while loop
+}
+
+#sink()
+write.csv(deg_list, snakemake@output[[1]], row.names=TRUE)
+deg_list <- deg_list[deg_list$p_val_adj< 0.05 & abs(deg_list$avg_log2FC) > 0.5, ]
+write.csv(deg_list, snakemake@output[[2]], row.names=TRUE)
+

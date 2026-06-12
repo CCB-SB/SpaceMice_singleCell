@@ -1,0 +1,32 @@
+name: CellChat
+# Used by: install_CellChat, CellChat_prediction, CellChat_comparative_analysis
+# CellChat itself is installed via r-devtools from GitHub (see install_CellChat rule)
+channels:
+  - conda-forge
+  - bioconda
+  - defaults
+dependencies:
+  - r-base=4.3
+  - r-seurat=4.3
+  - r-seuratobject=4.1.4
+  - r-devtools
+  - r-ggplot2
+  - r-ggpubr
+  - r-patchwork
+  - r-circlize
+  - r-future=1.33.2
+  - r-future.apply=1.11.0
+  - r-biocmanager
+  - bioconductor-complexheatmap
+  - bioconductor-biobase
+  - bioconductor-biocneighbors
+  - umap-learn
+  - r-igraph
+  - r-png
+  - r-rsvg
+  - r-grimport2
+  - r-stringr
+  - r-cowplot
+  - r-systemfonts
+  - r-textshaping
+  - r-svglite

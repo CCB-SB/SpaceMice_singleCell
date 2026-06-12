@@ -1,0 +1,15 @@
+name: assemble-figures
+# Used by: assemble_figures.R
+# Run as: conda run -n assemble-figures Rscript assemble_figures.R
+channels:
+  - conda-forge
+  - defaults
+dependencies:
+  - r-base>=4.3
+  - r-ggplot2
+  - r-patchwork
+  - r-cowplot
+  - r-magick
+  - r-rsvg
+  - r-Cairo
+  - r-grimport2

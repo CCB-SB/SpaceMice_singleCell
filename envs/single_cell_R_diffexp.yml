@@ -1,0 +1,21 @@
+name: single-cell-diffexp
+# Used by: performDEGAnalysis (wilcox, limma-voom, MAST)
+channels:
+  - conda-forge
+  - bioconda
+  - defaults
+dependencies:
+  - r-base=4.3
+  - r-seurat=4.3.0
+  - r-data.table
+  - r-ggrepel
+  - r-cowplot
+  - bioconductor-mast
+  - bioconductor-limma
+  - bioconductor-edger
+  - bioconductor-muscat
+  - bioconductor-scater
+  - bioconductor-scran
+  - bioconductor-variancepartition
+  - bioconductor-deseq2
+  - bioconductor-complexheatmap

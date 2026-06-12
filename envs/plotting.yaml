@@ -1,0 +1,36 @@
+name: plotting
+channels:
+  - conda-forge
+  - bioconda
+  - defaults
+dependencies:
+  - r-base=4.3
+  - r-ggplot2
+  - r-dplyr
+  - r-tidyr
+  - r-tibble
+  - r-stringr
+  - r-data.table
+  - r-ggrepel
+  - r-viridis
+  - r-ggpubr
+  - r-ggplotify
+  - r-cowplot
+  - r-aplot
+  - r-patchwork
+  - r-upsetr
+  - r-circlize
+  - r-seurat
+  - bioconductor-complexheatmap
+  - bioconductor-clusterprofiler
+  - bioconductor-org.mm.eg.db
+  - bioconductor-simplifyenrichment
+  - r-lsa
+  - r-ggraph
+  - r-igraph
+  - r-svglite
+  - r-rsvg
+  - r-png
+  - r-grimport2
+  - ghostscript
+  - poppler

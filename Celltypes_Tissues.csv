@@ -1,0 +1,312 @@
+CellOntology_Name,tissue,celltype,CellOntology_ID,Overview_CellID,Overview2,Overview
+B cell,Aorta,B cell (CL:0000236),CL:0000236,B cell,Immune Cell,B cell
+endothelial cell,Aorta,endothelial cell (CL:0000115),CL:0000115,Endothelial cell,Endothelial cell,Endothelial cell
+epithelial cell,Aorta,epithelial cell (CL:0000066),CL:0000066,Epithelial cell,Epithelial cell,Epithelial cell
+fibroblast,Aorta,fibroblast (CL:0000057),CL:0000057,Fibroblast,Connective tissue cell,Fibroblast
+macrophage,Aorta,macrophage (CL:0000235),CL:0000235,Macrophage,Immune Cell,Macrophage
+T-helper 17 cell,Aorta,T-helper 17 cell (CL:0000899),CL:0000899,T cell,Immune Cell,T cell
+vascular associated smooth muscle cell,Aorta,vascular associated smooth muscle cell (CL:0000359),CL:0000359,Muscle cell,Muscle cell,Muscle cell
+B cell,BAT,B cells,CL:0000236,B cell,Immune Cell,B cell
+endothelial cell,BAT,Endothelial Cells,CL:0000115,Endothelial cell,Endothelial cell,Endothelial cell
+Macrophages/Monocytes,BAT,Macharophages (monocytes),CL:0000235/CL:0000576 ,Mixed Cluster,Immune Cell,Mixed Cluster
+mesenchymal stem cell,BAT,Mesenchymal Progenitors (aka MSCs),CL:0000134,Stem cell,Stem/Progenitor cell,Stem cell
+natural killer cell,BAT,NK cells,CL:0000623,NK cell,Immune Cell,NK cell
+Schwann cell,BAT,Schwann Cells,CL:0002573,Schwann cell,Glia cell,Schwann cell
+smooth muscle cell,BAT,Smooth Muscle,CL:0000192,Muscle cell,Muscle cell,Muscle cell
+T cell,BAT,T Cells (2a),CL:0000084,T cell,Immune Cell,T cell
+T cell,BAT,T Cells,CL:0000084,T cell,Immune Cell,T cell
+B cell,Blood,B-cell,CL:0000236,B cell,Immune Cell,B cell
+erythrocyte,Blood,Erythrocyte,CL:0000232,Erythrocyte,Erythrocyte,Erythrocyte
+granulocyte,Blood,Granulocytes,CL:0000094,Granulocyte,Immune Cell,Granulocyte
+Macrophages/Monocytes,Blood,Monocytes/Macrophages,CL:0000235/CL:0000576 ,Mixed Cluster,Immune Cell,Mixed Cluster
+platelet,Blood,Platelets,CL:0000233,Platelet,Platelet,Platelet
+progenitor cell,Blood,Progenitor cell,CL:0011026,Progenitor/Stem cell,Stem/Progenitor cell,Progenitor/Stem cell
+T cell,Blood,T-cell,CL:0000084,T cell,Immune Cell,T cell
+B cell,Bone,B-Cells,CL:0000236,B cell,Immune Cell,B cell
+endothelial cell,Bone,Endothelial,CL:0000115,Endothelial cell,Endothelial cell,Endothelial cell
+erythrocyte,Bone,Erythrocyte 3,CL:0000232,Erythrocyte,Erythrocyte,Erythrocyte
+erythrocyte,Bone,Erythrocyte 1,CL:0000232,Erythrocyte,Erythrocyte,Erythrocyte
+erythrocyte,Bone,Erythrocyte 2,CL:0000232,Erythrocyte,Erythrocyte,Erythrocyte
+granulocyte monocyte progenitor cell,Bone,Granulo-Monocyte-Progenitor,CL:0000557,Progenitor/Stem cell,Stem/Progenitor cell,Progenitor/Stem cell
+granulocyte,Bone,Granulocyte,CL:0000094,Granulocyte,Immune Cell,Granulocyte
+macrophage,Bone,Macrophage 1,CL:0000235,Macrophage,Immune Cell,Macrophage
+macrophage,Bone,Macrophage 2,CL:0000235,Macrophage,Immune Cell,Macrophage
+monocyte,Bone,Monocyte,CL:0000576,Monocyte,Immune Cell,Monocyte
+neutrophil,Bone,Neutrophil,CL:0000775,Neutrophil,Immune Cell,Neutrophil
+B cell,Diaphragm,B cell (cd79a),CL:0000236,B cell,Immune Cell,B cell
+endothelial cell of arteriole,Diaphragm,Endothelial cell arteriole (Glul),CL:1000412,Endothelial cell,Endothelial cell,Endothelial cell
+endothelial cell of artery,Diaphragm,Endothelial cell artery (Fbln5),CL:1000413,Endothelial cell,Endothelial cell,Endothelial cell
+capillary endothelial cell,Diaphragm,Endothelial cell capillary (Rgcc),CL:0002144,Endothelial cell,Endothelial cell,Endothelial cell
+endothelial cell of lymphatic vessel,Diaphragm,Endothelial cell lymphe (prox1),CL:0002138,Endothelial cell,Endothelial cell,Endothelial cell
+vein endothelial cell,Diaphragm,Endothelial cell venous (pecam1 vwf vcam1),CL:0002543,Endothelial cell,Endothelial cell,Endothelial cell
+fast muscle cell,Diaphragm,fast muscle cell (Ttn Myh2 Tpm1),CL:0000190,Muscle cell,Muscle cell,Muscle cell
+macrophage,Diaphragm,macrophage (itgam il1b cd44),CL:0000235,Macrophage,Immune Cell,Macrophage
+inflammatory macrophage,Diaphragm,macrophages inflammatory (itgam lyve1 mrc1 cd163),CL:0000863,Macrophage,Immune Cell,Macrophage
+mesenchymal stem cell,Diaphragm,mesenchymal stem cell,CL:0000134,Stem cell,Stem/Progenitor cell,Stem cell
+mesothelial cell,Diaphragm,mesothelial cells (msln lrrn4),CL:0000077,Mesothelial cell,Epithelial cell,Mesothelial cell
+pericyte,Diaphragm,Pericyte (cpsg4 notch3 Myh11 Acta2),CL:0000669,Pericyte,Connective tissue cell,Pericyte
+myelinating Schwann cell,Diaphragm,Schwann cell myelinating (Prx mbp mpz plp1),CL:0000218,Schwann cell,Glia cell,Schwann cell
+terminal Schwann cell,Diaphragm,Schwann cell Terminal (cspg4 apod ajap1 but low mpz mbp plp1),CL:0000692,Schwann cell,Glia cell,Schwann cell
+skeletal muscle satellite cell,Diaphragm,skeletal muscle satellite cell (pax7),CL:0000594,Muscle cell,Muscle cell,Muscle cell
+slow muscle cell,Diaphragm,Slow muscle cell (Ttn Myh7 Tpm3),CL:0000189,Muscle cell,Muscle cell,Muscle cell
+smooth muscle cell,Diaphragm,Smooth muscle cell (des myh11 acta2 myl9),CL:0000192,Muscle cell,Muscle cell,Muscle cell
+mature T cell,Diaphragm,T cell (cd3e),CL:0002419,T cell,Immune Cell,T cell
+T cell,Diaphragm,T cells (ccr2 ilr2a but low cd3e),CL:0000084,T cell,Immune Cell,T cell
+tendon cell,Diaphragm,Tenocyte (tnmd),CL:0000388,Tendon cell,Connective tissue cell,Tendon cell
+cone retinal bipolar cell,Eye,cone bipolar cells,CL:0000752,Cone cell,Neuron,Cone cell
+retinal cone cell,Eye,Cones,CL:0000573,Cone cell,Neuron,Cone cell
+corneal epithelial cell/conjunctival epithelial cell,Eye,Corneal limbal epithelial cells and conjunctiva,CL:0000575/CL:1000432,Epithelial cell,Epithelial cell,Epithelial cell
+Muscle cell (Extraocular muscle),Eye,Extraocular muscle,CL:0000187,Muscle cell,Muscle cell,Muscle cell
+Lens cell,Eye,Lens,CL:0000306,Lens cell,Epithelial cell,Lens cell
+melanocyte/ciliary bodies,Eye,melanocytes/ciliary bodies,CL:0000148 ?,Mixed Cluster,Mixed Cluster,Mixed Cluster
+retinal rod cell,Eye,Retina- Rods,CL:0000604,Rod cell,Epithelial cell,Rod cell
+retinal pigment epithelial cell,Eye,Retinal Pigment epithelium,CL:0002586,Epithelial cell,Epithelial cell,Epithelial cell
+scleral cell/fibroblast,Eye,"Sclera, fibroblast",CL:0000347/CL:0000057,Mixed Cluster,Mixed Cluster,Mixed Cluster
+stromal cell/retinal ganglion cell/Mueller cell ,Eye,Stromal cells/retinal ganglion cells/muller glial cells,CL:0000499/CL:0000740/CL:0000636,Mixed Cluster,Mixed Cluster,Mixed Cluster
+B cell,GAT,B cells,CL:0000236,B cell,Immune Cell,B cell
+endothelial cell,GAT,Endothelial Cells,CL:0000115,Endothelial cell,Endothelial cell,Endothelial cell
+epithelial cell,GAT,Epithelial,CL:0000066,Epithelial cell,Epithelial cell,Epithelial cell
+Macrophages/Monocytes,GAT,Macharophages (monocytes),CL:0000235/CL:0000576 ,Mixed Cluster,Immune Cell,Mixed Cluster
+mesenchymal stem cell,GAT,Mesenchymal Progenitors (aka MSCs),CL:0000134,Progenitor/Stem cell,Stem/Progenitor cell,Progenitor/Stem cell
+natural killer cell,GAT,NK cells,CL:0000623,NK cell,Immune Cell,NK cell
+pericyte,GAT,Pericyte,CL:0000669,Pericyte,Connective tissue cell,Pericyte
+Schwann cell,GAT,Schwann Cells,CL:0002573,Schwann cell,Glia cell,Schwann cell
+smooth muscle cell,GAT,Smooth Muscle,CL:0000192,Muscle cell,Muscle cell,Muscle cell
+T cell,GAT,T Cells (2a),CL:0000084,T cell,Immune Cell,T cell
+T cell,GAT,T Cells,CL:0000084,T cell,Immune Cell,T cell
+cardiac muscle cell,Heart_Atria,Cardiomyocytes,CL:0000746,Muscle cell,Muscle cell,Muscle cell
+fibroblast,Heart_Atria,Fibroblasts,CL:0000057,Fibroblast,Connective tissue cell,Fibroblast
+smooth muscle cell,Heart_Atria,Smooth_muscle_cells,CL:0000192,Muscle cell,Muscle cell,Muscle cell
+endothelial cell of vascular tree,Heart_Atria,Vascular_endothelial_cells,CL:0002139,Endothelial cell,Endothelial cell,Endothelial cell
+cardiac muscle cell,Heart_Ventricles,Cardiomyocytes,CL:0000746,Muscle cell,Muscle cell,Muscle cell
+fibroblast,Heart_Ventricles,Fibroblasts,CL:0000057,Fibroblast,Connective tissue cell,Fibroblast
+smooth muscle cell,Heart_Ventricles,Smooth_muscle_cells,CL:0000192,Muscle cell,Muscle cell,Muscle cell
+endothelial cell of vascular tree,Heart_Ventricles,Vascular_endothelial_cells,CL:0002139,Endothelial cell,Endothelial cell,Endothelial cell
+B cell,Kidney,B cells,CL:0000236,B cell,Immune Cell,B cell
+B cell,Kidney,B-cells,CL:0000236,B cell,Immune Cell,B cell
+dendritic cell,Kidney,Dedritic cells,CL:0000451,Dendritic cell,Dendritic cell,Dendritic cell
+endothelial cell,Kidney,Endothelial cell,CL:0000115,Endothelial cell,Endothelial cell,Endothelial cell
+epithelial cell of proximal tubule,Kidney,Epithelial cell of PT,CL:0002306,Epithelial cell,Epithelial cell,Epithelial cell
+epithelial cell of proximal tubule,Kidney,Epithelial cells of proximal tubule,CL:0002306,Epithelial cell,Epithelial cell,Epithelial cell
+kidney collecting duct epithelial cell,Kidney,Kidney collecting duct epithelial cell,CL:1000454,Epithelial cell,Epithelial cell,Epithelial cell
+leukocyte,Kidney,Leucocytes,CL:0000738,Leukocyte,Immune Cell,Leukocyte
+macula densa epithelial cell/glomerular endothelial cell,Kidney,Macula densa/Glolmerular endothelial,CL:1000850/CL:0002188,Mixed Cluster,Mixed Cluster,Mixed Cluster
+natural killer cell,Kidney,NK cells,CL:0000623,NK cell,Immune Cell,NK cell
+stromal cell,Large_Intestine,(Vascular ?) Stromal cell,CL:0000499,Stromal cell,Connective tissue cell,Stromal cell
+B cell,Large_Intestine,B cell,CL:0000236,B cell,Immune Cell,B cell
+Cycling stem/transit amplifying cell,Large_Intestine,cycling stem or TA cell (undifferentiated epithelial cell),?/CL:0009010,Stem cell,Stem/Progenitor cell,Stem cell
+enterocyte,Large_Intestine,Enterocyte (Epithelial cell),CL:0000584,Epithelial cell,Epithelial cell,Epithelial cell
+fibroblast,Large_Intestine,Fibroblast (Stromal cell),CL:0000057,Fibroblast,Connective tissue cell,Fibroblast
+large intestine goblet cell,Large_Intestine,Goblet cell (Epithelial cell),CL:1000320,Epithelial cell,Epithelial cell,Epithelial cell
+natural killer cell,Large_Intestine,NK cell,CL:0000623,NK cell,Immune Cell,NK cell
+T cell,Large_Intestine,T cell,CL:0000084,T cell,Immune Cell,T cell
+B cell,Limb_Muscle,b-cells (cd79a),CL:0000236,B cell,Immune Cell,B cell
+capillary endothelial cell,Limb_Muscle,Endothelial cell capillary (pecam1 rgcc),CL:0002144,Endothelial cell,Endothelial cell,Endothelial cell
+endothelial cell of lymphatic vessel,Limb_Muscle,Endothelial cell lymphe (pecam1 prox1),CL:0002138,Endothelial cell,Endothelial cell,Endothelial cell
+vein endothelial cell,Limb_Muscle,Endothelial cell venous (pecam1 vwf vcam1),CL:0002543,Endothelial cell,Endothelial cell,Endothelial cell
+fast muscle cell,Limb_Muscle,fast muscle cells (ttn tpm1 myh2),CL:0000190,Muscle cell,Muscle cell,Muscle cell
+inflammatory macrophage,Limb_Muscle,macrophages inflammatory (ptprc itgam mrc1 cd163),CL:0000863,Macrophage,Immune Cell,Macrophage
+Macrophages/Monocytes,Limb_Muscle,macrophages monocytes (itgam cd44),CL:0000235/CL:0000576 ,Mixed Cluster,Immune Cell,Mixed Cluster
+mesenchymal stem cell,Limb_Muscle,mesenchymal stem cell (pdgfra),CL:0000134,Stem cell,Stem/Progenitor cell,Stem cell
+pericyte,Limb_Muscle,pericyte (cpsg4 notch3 acta2),CL:0000669,Pericyte,Connective tissue cell,Pericyte
+Schwann cell,Limb_Muscle,Schwann cell (gfap mbp prx),CL:0002573,Schwann cell,Glia cell,Schwann cell
+skeletal muscle satellite cell,Limb_Muscle,skeletal muscle satellite stem cells (pax7),CL:0000594,Stem cell,Muscle cell,Stem cell
+double negative T regulatory cell,Limb_Muscle,T cell reg foxp3,CL:0011024,T cell,Immune Cell,T cell
+tendon cell,Limb_Muscle,tenocytes (tnmd),CL:0000388,Tendon cell,Connective tissue cell,Tendon cell
+B cell,Liver,B_cells,CL:0000236,B cell,Immune Cell,B cell
+endothelial cell,Liver,Endothelial_cells,CL:0000115,Endothelial cell,Endothelial cell,Endothelial cell
+Kupffer cell/endothelial cell,Liver,Endothelial/Kuppfer Cells,CL:0000091/CL:0000115,Mixed Cluster,Endothelial cell,Mixed Cluster
+erythrocyte,Liver,Erythrocytes,CL:0000232,Erythrocyte,Erythrocyte,Erythrocyte
+hepatocyte,Liver,Hepatocytes,CL:0000182,Hepatocyte,Epithelial cell,Hepatocyte
+inflammatory macrophage,Liver,Inflammatory_Macrophages,CL:0000863,Macrophage,Immune Cell,Macrophage
+Kupffer cell,Liver,Kuppfer_Cells,CL:0000091,Kuppfer cell,Immune Cell,Kuppfer cell
+monocyte,Liver,Monocytes,CL:0000576,Monocyte,Immune Cell,Monocyte
+neutrophil,Liver,Neutrophils,CL:0000775,Neutrophil,Immune Cell,Neutrophil
+natural killer cell,Liver,NK_Cells,CL:0000623,NK cell,Immune Cell,NK cell
+plasmacytoid dendritic cell,Liver,pDCs,CL:0000784,Dendritic cell,Dendritic cell,Dendritic cell
+plasma cell,Liver,Plasma_Cells,CL:0000786,Plasma cell,Plasma cell,Plasma cell
+T cell (proliferating),Liver,Proliferating_NPCs,CL:0000084,T cell,Stem/Progenitor cell,T cell
+hepatic stellate cell,Liver,Stellate_Cells,CL:0000632,Stellate cell,Connective tissue cell,Stellate cell
+T cell,Liver,Tcells,CL:0000084,T cell,Immune Cell,T cell
+adventitial cell,Lung,Adventitial Fibroblast,CL:0002503,Fibroblast,Connective tissue cell,Fibroblast
+fibroblast of lung,Lung,Alveolar Fibroblast,CL:0002553,Fibroblast,Connective tissue cell,Fibroblast
+alveolar macrophage,Lung,Alveolar Macrophage,CL:0000583,Macrophage,Immune Cell,Macrophage
+type I pneumocyte,Lung,Alveolar Type 1,CL:0002062,Pneumocyte,Epithelial cell,Pneumocyte
+type II pneumocyte,Lung,Alveolar Type 2,CL:0002063,Pneumocyte,Epithelial cell,Pneumocyte
+smooth muscle cell of the pulmonary artery,Lung,Artery,CL:0002591,Muscle cell,Muscle cell,Muscle cell
+B cell,Lung,B cell,CL:0000236,B cell,Immune Cell,B cell
+basophil,Lung,Basophil,CL:0000767,Basophil,Immune Cell,Basophil
+lung ciliated cell,Lung,Ciliated,CL:1000271,Ciliated cell,Ciliated cell,Ciliated cell
+club cell,Lung,Club,CL:0000158,Club cell,Epithelial cell,Club cell
+macrophage,Lung,Macrophage,CL:0000235,Macrophage,Immune Cell,Macrophage
+mesothelial cell,Lung,Mesothelium,CL:0000077,Mesothelial cell,Epithelial cell,Mesothelial cell
+monocyte,Lung,Monocyte 1,CL:0000576,Monocyte,Immune Cell,Monocyte
+monocyte,Lung,Monocyte 2,CL:0000576,Monocyte,Immune Cell,Monocyte
+myofibroblast cell,Lung,Myofibroblast,CL:0000186,Fibroblast,Connective tissue cell,Fibroblast
+neuron,Lung,Neuron,CL:0000540,Neuron,Neuron,Neuron
+neutrophil,Lung,Neutrophil,CL:0000775,Neutrophil,Immune Cell,Neutrophil
+natural killer cell,Lung,NK cell,CL:0000623,NK cell,Immune Cell,NK cell
+pericyte,Lung,Pericyte,CL:0000669,Pericyte,Connective tissue cell,Pericyte
+smooth muscle cell,Lung,Smooth Muscle,CL:0000192,Muscle cell,Muscle cell,Muscle cell
+T cell,Lung,T cell,CL:0000084,T cell,Immune Cell,T cell
+group 2 innate lymphoid cell,Lung,Type 2 Innate Lymphoid cell,CL:0001069,Lymphoid cell,Immune Cell,Lymphoid cell
+vein endothelial cell,Lung,Vein,CL:0002543,Endothelial cell,Endothelial cell,Endothelial cell
+B cell,Mammary,B cells,CL:0000236,B cell,Immune Cell,B cell
+basal cell,Mammary,Basal epithelial cells,CL:0000646,Epithelial cell,Stem/Progenitor cell,Epithelial cell
+endothelial cell,Mammary,Endothelial cells,CL:0000115,Endothelial cell,Endothelial cell,Endothelial cell
+luminal epithelial cell of mammary gland,Mammary,Luminal epithelial cells,CL:0002326,Epithelial cell,Epithelial cell,Epithelial cell
+macrophage,Mammary,Macrophages,CL:0000235,Macrophage,Immune Cell,Macrophage
+natural killer cell,Mammary,NK cells,CL:0000623,NK cell,Immune Cell,NK cell
+fibroblast/stromal cell,Mammary,Stromal/Fibroblasts,CL:0000057/CL:0000499,Mixed Cluster,Connective tissue cell,Mixed Cluster
+T cell,Mammary,T cells,CL:0000084,T cell,Immune Cell,T cell
+basophil,Marrow,Basophils,CL:0000767,Basophil,Immune Cell,Basophil
+erythroblast,Marrow,Erythroblasts,CL:0000765,Erythroblast,Stem/Progenitor cell,Erythroblast
+granulocyte,Marrow,Granulocytes,CL:0000094,Granulocyte,Immune Cell,Granulocyte
+hematopoietic precursor cell,Marrow,Hematopoetic Precursor Cells (HPC),CL:0008001,Progenitor/Stem cell,Stem/Progenitor cell,Progenitor/Stem cell
+immature B cell,Marrow,Immature B cells,CL:0000816,B cell,Immune Cell,B cell
+monocyte,Marrow,Monocytes,CL:0000576,Monocyte,Immune Cell,Monocyte
+naive B cell,Marrow,Naive B cell,CL:0000788,B cell,Immune Cell,B cell
+proerythroblast,Marrow,Pro-erythroblasts,CL:0000547,Progenitor/Stem cell,Stem/Progenitor cell,Progenitor/Stem cell
+B cell,MAT,B cells,CL:0000236,B cell,Immune Cell,B cell
+endothelial cell,MAT,Endothelial Cells,CL:0000115,Endothelial cell,Endothelial cell,Endothelial cell
+epithelial cell,MAT,Epithelial,CL:0000066,Epithelial cell,Epithelial cell,Epithelial cell
+Macrophages/Monocytes,MAT,Macharophages (monocytes),CL:0000235/CL:0000576 ,Mixed Cluster,Immune Cell,Mixed Cluster
+mesenchymal stem cell,MAT,Mesenchymal Progenitors (aka MSCs),CL:0000134,Progenitor/Stem cell,Stem/Progenitor cell,Progenitor/Stem cell
+natural killer cell,MAT,NK cells,CL:0000623,NK cell,Immune Cell,NK cell
+pericyte,MAT,Pericyte,CL:0000669,Pericyte,Connective tissue cell,Pericyte
+Schwann cell,MAT,Schwann Cells,CL:0002573,Schwann cell,Glia cell,Schwann cell
+T cell,MAT,T Cells,CL:0000084,T cell,Immune Cell,T cell
+T cell,MAT,T Cells (2a),CL:0000084,T cell,Immune Cell,T cell
+microglia (activated/DAM),Myeloid_Cerebellum,Macrophage,CL:0000129,Microglial cell,Glia cell,Microglial cell
+microglial cell,Myeloid_Cerebellum,Microglia,CL:0000129,Microglial cell,Glia cell,Microglial cell
+microglia (activated/DAM),Myeloid_Forebrain,Macrophage,CL:0000129,Microglial cell,Glia cell,Microglial cell
+microglial cell,Myeloid_Forebrain,Microglia,CL:0000129,Microglial cell,Glia cell,Microglial cell
+microglia (activated/DAM),Myeloid_Hippocampus,Macrophage,CL:0000129,Microglial cell,Glia cell,Microglial cell
+microglial cell,Myeloid_Hippocampus,Microglia,CL:0000129,Microglial cell,Glia cell,Microglial cell
+astrocyte,Non-myeloid_Cerebellum,Astrocyte,CL:0000127,Astrocyte,Glia cell,Astrocyte
+Bergmann,Non-myeloid_Cerebellum,Bergmann,CL:0000636,Bergmann glia,Glia cell,Bergmann glia
+endothelial cell,Non-myeloid_Cerebellum,Endothelial,CL:0000115,Endothelial cell,Endothelial cell,Endothelial cell
+fibroblast,Non-myeloid_Cerebellum,Fibroblast,CL:0000057,Fibroblast,Connective tissue cell,Fibroblast
+granule cell,Non-myeloid_Cerebellum,Granule,CL:0000120,Neuron,Neuron,Neuron
+inhibitory interneuron,Non-myeloid_Cerebellum,Inhibitory,CL:0000498,Neuron,Neuron,Neuron
+microglial cell,Non-myeloid_Cerebellum,Microglia,CL:0000129,Microglial cell,Glia cell,Microglial cell
+MLI,Non-myeloid_Cerebellum,MLI,CL:0000498,Inhibitory interneuron,Neuron,Inhibitory interneuron
+oligodendrocyte,Non-myeloid_Cerebellum,Oligodendrocyte,CL:0000128,Oligodendrocyte,Glia cell,Oligodendrocyte
+pericyte,Non-myeloid_Cerebellum,Pericyte,CL:0000669,Pericyte,Connective tissue cell,Pericyte
+astrocyte,Non-myeloid_Forebrain,Astrocyte,CL:0000127,Astrocyte,Glia cell,Astrocyte
+endothelial cell,Non-myeloid_Forebrain,Endothelial,CL:0000115,Endothelial cell,Endothelial cell,Endothelial cell
+ependymal cell,Non-myeloid_Forebrain,Ependymal,CL:0000072,Ependymal cell,Epithelial cell,Ependymal cell
+choroid plexus epithelial cell,Non-myeloid_Forebrain,Inhibitory,CL:0000065,Choroid plexus cell,Neuron,Choroid plexus cell
+microglial cell,Non-myeloid_Forebrain,Microglia,CL:0000129,Microglial cell,Glia cell,Microglial cell
+neural stem cell,Non-myeloid_Forebrain,Neural stem cell,CL:0000047,Stem cell,Stem/Progenitor cell,Stem cell
+oligodendrocyte,Non-myeloid_Forebrain,Oligodendrocyte,CL:0000128,Oligodendrocyte,Glia cell,Oligodendrocyte
+oligodendrocyte precursor cell,Non-myeloid_Forebrain,OPC,CL:0002453,Progenitor/Stem cell,Glia cell,Progenitor/Stem cell
+pericyte,Non-myeloid_Forebrain,Pericyte,CL:0000669,Pericyte,Connective tissue cell,Pericyte
+astrocyte,Non-myeloid_Hippocampus,Astrocyte,CL:0000127,Astrocyte,Glia cell,Astrocyte
+endothelial cell,Non-myeloid_Hippocampus,Endothelial,CL:0000115,Endothelial cell,Endothelial cell,Endothelial cell
+ependymal cell,Non-myeloid_Hippocampus,Ependymal,CL:0000072,Ependymal cell,Epithelial cell,Ependymal cell
+inhibitory interneuron,Non-myeloid_Hippocampus,Inhibitory,CL:0000498,Neuron,Neuron,Neuron
+microglial cell,Non-myeloid_Hippocampus,Microglia,CL:0000129,Microglial cell,Glia cell,Microglial cell
+neural stem cell,Non-myeloid_Hippocampus,Neural stem cell,CL:0000047,Stem cell,Stem/Progenitor cell,Stem cell
+oligodendrocyte,Non-myeloid_Hippocampus,Oligodendrocyte,CL:0000128,Oligodendrocyte,Glia cell,Oligodendrocyte
+oligodendrocyte precursor cell,Non-myeloid_Hippocampus,OPC,CL:0002453,Progenitor/Stem cell,Glia cell,Progenitor/Stem cell
+pericyte,Non-myeloid_Hippocampus,Pericyte,CL:0000669,Pericyte,Connective tissue cell,Pericyte
+acinar cell,Pancreas,acinar cells,CL:0000622,Acinar cell,Epithelial cell,Acinar cell
+pancreatic A cell,Pancreas,alpha cells,CL:0000171,Pancreatic cell,Epithelial cell,Pancreatic cell
+B cell,Pancreas,B cells,CL:0000236,B cell,Immune Cell,B cell
+type B pancreatic cell,Pancreas,beta cells,CL:0000169,Pancreatic cell,Epithelial cell,Pancreatic cell
+pancreatic D cell,Pancreas,delta cells,CL:0000173,Pancreatic cell,Epithelial cell,Pancreatic cell
+pancreatic ductal cell,Pancreas,ductal cells,CL:0002079,Pancreatic cell,Epithelial cell,Pancreatic cell
+endothelial cell,Pancreas,endothelial cells,CL:0000115,Endothelial cell,Endothelial cell,Endothelial cell
+macrophage,Pancreas,macrophages,CL:0000235,Macrophage,Immune Cell,Macrophage
+mitogenic signaling cell,Pancreas,mitogenic cells,CL:0000422,Mitogenic ell,,Mitogenic ell
+neuron,Pancreas,neuronal cells,CL:0000540,Neuron,Neuron,Neuron
+PP cell,Pancreas,pp cells,CL:0000696,PP cell,Epithelial cell,PP cell
+T cell,Pancreas,T cells,CL:0000084,T cell,Immune Cell,T cell
+B cell,SCAT,B Cells,CL:0000236,B cell,Immune Cell,B cell
+endothelial cell,SCAT,Endothelial Cells,CL:0000115,Endothelial cell,Endothelial cell,Endothelial cell
+epithelial cell,SCAT,Epithelial,CL:0000066,Epithelial cell,Epithelial cell,Epithelial cell
+Macrophages/Monocytes,SCAT,Macharophages (monocytes),CL:0000235/CL:0000576 ,Mixed Cluster,Immune Cell,Mixed Cluster
+mesenchymal stem cell,SCAT,Mesenchymal Progenitors (aka MSCs),CL:0000134,Progenitor/Stem cell,Stem/Progenitor cell,Progenitor/Stem cell
+natural killer cell,SCAT,NK cells,CL:0000623,NK cell,Immune Cell,NK cell
+pericyte,SCAT,Pericyte,CL:0000669,Pericyte,Connective tissue cell,Pericyte
+Schwann cell,SCAT,Schwann Cells,CL:0002573,Schwann cell,Glia cell,Schwann cell
+smooth muscle cell,SCAT,Smooth Muscle,CL:0000192,Muscle cell,Muscle cell,Muscle cell
+T cell,SCAT,T Cells,CL:0000084,T cell,Immune Cell,T cell
+T cell,SCAT,T Cells (2a),CL:0000084,T cell,Immune Cell,T cell
+B cell,Skeletal_Stem_Cells,B-Cells,CL:0000236,B cell,Immune Cell,B cell
+erythrocyte,Skeletal_Stem_Cells,Erythrocyte 2,CL:0000232,Erythrocyte,Erythrocyte,Erythrocyte
+erythrocyte,Skeletal_Stem_Cells,Erythrocyte 1,CL:0000232,Erythrocyte,Erythrocyte,Erythrocyte
+granulocyte monocyte progenitor cell,Skeletal_Stem_Cells,Granulo-Monocyte-Progenitor,CL:0000557,Progenitor/Stem cell,Stem/Progenitor cell,Progenitor/Stem cell
+granulocyte,Skeletal_Stem_Cells,Granulocyte,CL:0000094,Granulocyte,Immune Cell,Granulocyte
+macrophage,Skeletal_Stem_Cells,Macrophage 2,CL:0000235,Macrophage,Immune Cell,Macrophage
+macrophage,Skeletal_Stem_Cells,Macrophage 1,CL:0000235,Macrophage,Immune Cell,Macrophage
+monocyte,Skeletal_Stem_Cells,Monocyte,CL:0000576,Monocyte,Immune Cell,Monocyte
+endothelial cell of artery,Spleen,Endothelial artery fbln5 glul,CL:1000413,Endothelial cell,Endothelial cell,Endothelial cell
+capillary endothelial cell,Spleen,Endothelial capillary rgcc,CL:0002144,Endothelial cell,Endothelial cell,Endothelial cell
+endothelial cell,Spleen,Endothelial lifr,CL:0000115,Endothelial cell,Endothelial cell,Endothelial cell
+epithelial cell,Spleen,epithelium epcam cd9,CL:0000066,Epithelial cell,Epithelial cell,Epithelial cell
+stromal cell,Spleen,Stromal cells itgav pdgfra thy1 itgb1,CL:0000499,Stromal cell,Connective tissue cell,Stromal cell
+T cell,Spleen,T-cell cd3g il7r,CL:0000084,T cell,Immune Cell,T cell
+T cell/ natural killer cell ,Spleen,T-cell-NK nkg7,CL:0000084/CL:0000623,T cell/NK cell,Immune Cell,T cell/NK cell
+B cell,Thymus,B cell (CL:0000236),CL:0000236,B cell,Immune Cell,B cell
+CD69-positive double-positive thymocyte,Thymus,CD69-positive double-positive thymocyte (CL:0002429),CL:0002429,T cell,Immune Cell,T cell
+chondrocyte,Thymus,chondrocyte (CL:0000138),CL:0000138,Chondrocyte,Connective tissue cell,Chondrocyte
+double-positive blast,Thymus,double-positive blast (CL:0002428),CL:0002428,Blast cell,Immune Cell,Blast cell
+endothelial cell,Thymus,endothelial cell (CL:0000115),CL:0000115,Endothelial cell,Endothelial cell,Endothelial cell
+epithelial cell of thymus,Thymus,epithelial cell of thymus (CL:0002293),CL:0002293,Epithelial cell,Epithelial cell,Epithelial cell
+fibroblast,Thymus,fibroblast (CL:0000057),CL:0000057,Fibroblast,Connective tissue cell,Fibroblast
+group 3 innate lymphoid cell,Thymus,group 3 innate lymphoid cell (CL:0001071),CL:0001071,Lymphoid cell,Immune Cell,Lymphoid cell
+immature single positive thymocyte,Thymus,immature single positive thymocyte (CL:0000805),CL:0000805,T cell,Immune Cell,T cell
+monocyte,Thymus,monocyte (CL:0000576),CL:0000576,Monocyte,Immune Cell,Monocyte
+natural killer cell,Thymus,natural killer cell (CL:0000623),CL:0000623,NK cell,Immune Cell,NK cell
+plasmacytoid dendritic cell,Thymus,plasmacytoid dendritic cell (CL:0000784),CL:0000784,Dendritic cell,Dendritic cell,Dendritic cell
+resting double-positive thymocyte,Thymus,resting double-positive thymocyte (CL:0002427),CL:0002427,T cell,Immune Cell,T cell
+thymic macrophage,Thymus,thymic macrophage (CL:0000866),CL:0000866,Macrophage,Immune Cell,Macrophage
+vascular associated smooth muscle cell,Thymus,vascular associated smooth muscle cell (CL:0000359),CL:0000359,Muscle cell,Muscle cell,Muscle cell
+kidney collecting duct epithelial cell/kidney loop of Henle thick ascending limb epithelial cell ,Kidney,Kidney collecting duct epithelial cell / thick ascending limb cells,CL:1000454/CL:1001106 ,Mixed Cluster,Mixed Cluster,Mixed Cluster
+"CD4-positive, alpha-beta T cell",Aorta,"CD4-positive, alpha-beta T cell (CL:0000624)",CL:0000624,CD4+ T cell,Immune Cell,CD4+ T cell
+"CD8-positive, alpha-beta T cell",Aorta,"CD8-positive, alpha-beta T cell (CL:0000625)",CL:0000625,CD8+ T cell,Immune Cell,CD8+ T cell
+dendritic cell,Aorta,dendritic cell (CL:0000451),CL:0000451,Dendritic cell,Immune Cell,Dendritic cell
+"double-positive, alpha-beta thymocyte",Aorta,"double-positive, alpha-beta thymocyte (CL:0000809)",CL:0000809,T cell,Immune Cell,T cell
+smooth muscle cell/pericyte/mesangial cell,Kidney,Smooth muscle cells/Pericytes/Mesangial cells,CL:0000192/CL:0000669/CL:0000650,Mixed Cluster,Mixed Cluster,Mixed Cluster
+gamma-delta T-cell,Aorta,gamma-delta T cell (CL:0000798),CL:0000798,T cell,Immune Cell,T cell
+natural killer cell,Aorta,natural killer cell (CL:0000623),CL:0000623,NK cell,Immune Cell,NK cell
+plasma cell,Aorta,plasma cell (CL:0000786),CL:0000786,Plasma cell,Immune Cell,Plasma cell
+plasmacytoid dendritic cell,Aorta,plasmacytoid dendritic cell (CL:0000784),CL:0000784,Dendritic cell,Immune Cell,Dendritic cell
+regulatory T cell,Aorta,regulatory T cell (CL:0000815),CL:0000815,T cell,Immune Cell,T cell
+intestinal tuft cell,Large_Intestine,Tuft cell (Epithelial cell),CL:0019032,Epithelial cell,Epithelial cell,Epithelial cell
+epithelial cell,BAT,Epithelial,CL:0000066,Epithelial cell,Epithelial cell,Epithelial cell
+endothelial cell of artery,Limb_Muscle,Endothelial cell artery (fbln5),CL:1000413,Endothelial cell,Endothelial cell,Endothelial cell
+plasma cell,Thymus,plasma cell (CL:0000786),CL:0000786,Plasma cell,Immune Cell,Plasma cell
+pericyte,BAT,Pericyte,CL:0000669,Pericyte,Connective tissue cell,Pericyte
+pericyte/stromal cell,Skeletal_Stem_Cells,Pericyte/Stromal Cell,CL:0000669/CL:0000499,Pericyte/Stromal cell,Connective tissue cell,Pericyte/Stromal cell
+oligodendrocyte precursor cell,Non-myeloid_Cerebellum,OPC,CL:0002453,Progenitor/Stem cell,Stem/Progenitor cell,Progenitor/Stem cell
+"CD8-positive, alpha-beta T cell",Limb_Muscle,T cell CD8a,CL:0000625,CD8+ T cell,Immune Cell,CD8+ T cell
+T cell/NK cell,Limb_Muscle,T cell NK nkg7,CL:0000084/CL:0000623,T cell/NK cell,Immune Cell,T cell/NK cell
+granulopoietic cell,Bone,Osteoclast,CL:0000557,Granulopoietic cell,Immune Cell,Granulopoietic cell
+"CD4-positive, alpha-beta T cell",Limb_Muscle,t-cells cd4 (cd3e),CL:0000624,CD4+ T cell,Immune Cell,CD4+ T cell
+pericyte/stromal cell,Bone,Pericyte/Stromal Cell,CL:0000669/CL:0000499,Mixed Cluster,Mixed Cluster,Mixed Cluster
+endothelial cell,Skeletal_Stem_Cells,Endothelial,CL:0000115,Endothelial cell,Endothelial cell,Endothelial cell
+endothelial cell of lymphatic vessel,Eye,lymphatic endothelial cells,CL:0002138,Endothelial cell,Endothelial cell,Endothelial cell
+macrophage,Kidney,Macrophages,CL:0000235,Macrophage,Immune Cell,Macrophage
+myeloid cell/macrophage,Kidney,"Myeloid cells, macrophages",CL:0000763/CL:0000235,Mixed Cluster,Mixed Cluster,Mixed Cluster
+"CD8-positive, alpha-beta thymocyte",Thymus,"CD8-positive, alpha-beta thymocyte (CL:0000811)",CL:0000811,CD8+ T cell,Immune Cell,CD8+ T cell
+microvascular endothelial cell,GAT,Microvascular endothelial cells,CL:2000008,Endothelial cell,Endothelial cell,Endothelial cell
+kidney collecting duct epithelial cell / epithelial cell of distal tubule ,Kidney,Kidney collecting duct epithelial cell / distal tubule cells,CL:1000454/CL:0002305,Mixed Cluster,Mixed Cluster,Mixed Cluster
+double negative thymocyte,Thymus,double negative thymocyte (CL:0002489),CL:0002489,T cell,Immune Cell,T cell
+"CD4-positive, alpha-beta T cell",Marrow,CD4 T cell,CL:0000624,CD4+ T cell,Immune Cell,CD4+ T cell
+"CD8-positive, alpha-beta T cell/ natural killer cell ",Marrow,CD8 T Cells/ NK cell,CL:0000625/CL:0000623,CD8+ T cell/NK cell,Immune Cell,CD8+ T cell/NK cell
+T cell/NK cell,Diaphragm,T cell NK nkg7,CL:0000084/CL:0000623,T cell/NK cell,Immune Cell,T cell/NK cell
+basal cell,Lung,Basal,CL:0000646,Basal cell,Stem/Progenitor cell,Basal cell
+pericyte,Spleen,Pericytes cpsg4 acta2 myh11,CL:0000669,Pericyte,Connective tissue cell,Pericyte
+"CD4-positive, alpha-beta T cell",Spleen,T-cell cd4,CL:0000624,CD4+ T cell,Immune Cell,CD4+ T cell
+"CD8-positive, alpha-beta T cell/ natural killer cell ",Kidney,Cd8/Nk,CL:0000625/CL:0000623,CD8+ T cell/NK cell,Immune Cell,CD8+ T cell/NK cell
+"CD4-positive, CD25-positive, alpha-beta regulatory T cell",Thymus,"CD4-positive, CD25-positive, alpha-beta regulatory T cell (CL:0000792)",CL:0000792,CD4+ T cell,Immune Cell,CD4+ T cell
+"CD4-positive, alpha-beta thymocyte",Thymus,"CD4-positive, alpha-beta thymocyte (CL:0000810)",CL:0000810,CD4+ T cell,Immune Cell,CD4+ T cell
+"CD8-positive, alpha-beta T cell",Kidney,Cd8,CL:0000625,CD8+ T cell,Immune Cell,CD8+ T cell
+neutrophil,Skeletal_Stem_Cells,Neutrophil,CL:0000775,Neutrophil,Immune Cell,Neutrophil
+"CD8-positive, alpha-beta T cell",Spleen,T-cell cd8a,CL:0000625,CD8+ T cell,Immune Cell,CD8+ T cell
+vein endothelial cell,Spleen,Endothelial venous vwf vcam1,CL:0002543,Endothelial cell,Endothelial cell,Endothelial cell
+"CD4-positive, alpha-beta T cell",Kidney,Cd4,CL:0000624,CD4+ T cell,Immune Cell,CD4+ T cell
+slow muscle cell,Limb_Muscle,slow muscle cell (ttn myh7 tpm3),CL:0000189,Muscle cell,Muscle cell,Muscle cell
