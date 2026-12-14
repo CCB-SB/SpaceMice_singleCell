@@ -2,15 +2,16 @@ library(ggplot2)
 library(stringr)
 library(cowplot)
 library(dplyr)
-source("Unknown_Rscripts/Plots_theme.R")
+source("Scripts/Functions/Plots_theme.R")
 
-W_CM <- 14   # cm
-H_CM <- 16   # cm
+W_CM <- 18.4
+H_CM <- 11.5
+
+MAX_X_LABEL_CHARS <- 32
 
 dir.create(dirname(snakemake@output[[1]]), recursive = TRUE, showWarnings = FALSE)
 tissue_specific <- read.csv("Analysis/Tissue_Specific_Space.csv")
 
-# Top 5 most-recurring genes per tissue (genes appearing in ≥2 cell types)
 top_genes_per_tissue <- lapply(unique(tissue_specific$Tissue), function(tis) {
   t <- as.data.frame(table(tissue_specific$gene[tissue_specific$Tissue == tis]))
   t <- t[order(t$Freq, decreasing = TRUE), ]
@@ -23,9 +24,6 @@ data_to_plot <- tissue_specific[
   tissue_specific$gene %in% unlist(top_genes_per_tissue)[!is.na(unlist(top_genes_per_tissue))], ]
 data_to_plot <- data_to_plot[!is.na(data_to_plot$Tissue), ]
 
-# ── Gene category annotation ──────────────────────────────────────────────────
-# Based on known biology, not random: ECM/remodeling, immune regulation,
-# metabolism, other. Uses gene-name patterns + a curated override list.
 ecm_override   <- c("Adamtsl1","Adamtsl2","Adamtsl4","Adamts1","Adamts4",
                      "Adamts5","Col1a1","Col1a2","Col3a1","Col4a1","Col4a2",
                      "Col6a1","Col6a2","Col6a3","Fn1","Lama2","Lama4",
@@ -54,11 +52,9 @@ assign_category <- function(gene) {
 
 data_to_plot$category <- assign_category(data_to_plot$gene)
 
-# ── Ordering ──────────────────────────────────────────────────────────────────
 cat_order <- c("ECM /\nRemodeling", "Immune\nregulation", "Metabolism", "Other")
 data_to_plot$category <- factor(data_to_plot$category, levels = cat_order)
 
-# Canonical tissue order grouped by biological system (matches S1)
 TISSUE_ORDER <- c(
   "Heart_Atria", "Heart_Ventricles",
   "BAT", "GAT", "MAT", "SCAT",
@@ -85,17 +81,19 @@ data_to_plot$Tissue_label <- str_replace(data_to_plot$Tissue_label, "Non-myeloid
 data_to_plot$Tissue_label <- factor(data_to_plot$Tissue_label,
                                      levels = unique(data_to_plot$Tissue_label))
 data_to_plot$Tissue_col  <- data_to_plot$Tissue_label
-data_to_plot$Tissue_row  <- data_to_plot$Tissue_label  # copy for y-direction facet
+data_to_plot$Tissue_row  <- data_to_plot$Tissue_label
 
-# Category strip colors
+data_to_plot$celltype_label <- truncate_labels(data_to_plot$celltype,
+                                               MAX_X_LABEL_CHARS,
+                                               group = data_to_plot$Tissue_label)
+
 cat_fill <- c("ECM /\nRemodeling" = "#fc8d59",
               "Immune\nregulation" = "#74c476",
               "Metabolism"         = "#9ecae1",
               "Other"              = "#bdbdbd")
 
-# ── Plot ──────────────────────────────────────────────────────────────────────
 plot <- ggplot(data_to_plot,
-               aes(x = celltype, y = gene, fill = avg_log2FC.x)) +
+               aes(x = celltype_label, y = gene, fill = avg_log2FC)) +
   geom_tile(color = "white", linewidth = 0.2) +
   facet_grid(Tissue_row ~ Tissue_label,
              scales = "free", space = "free") +
@@ -103,10 +101,10 @@ plot <- ggplot(data_to_plot,
   theme(
     plot.title        = element_blank(),
     axis.title = element_text(size = 8),
-    axis.text.x       = element_text(angle = 45, hjust = 1, size = 6),
+    axis.text.x       = element_text(angle = 45, hjust = 1, size = 5),
     axis.text.y = element_text(size = 6, face = "italic"),
     strip.text.y      = element_text(angle = 0, size = 6),
-    strip.text.x      = element_text(angle = 0, hjust = 0.5, size = 6),
+    strip.text.x      = element_blank(),
     strip.background  = element_rect(fill = "gray95", color = "gray70"),
     legend.text       = element_text(size = 6),
     legend.key.size   = unit(2.5, "mm"),
@@ -114,7 +112,8 @@ plot <- ggplot(data_to_plot,
     legend.position   = "bottom"
   ) +
   scale_fill_gradient2(low = "#4575b4", mid = "white", high = "#d73027",
-                       midpoint = 0, name = "Mean log2(fold-change) (SPY)") +
+                       midpoint = 0,
+                       name = "log2(fold-change), flight vs. ground") +
   xlab("") + ylab("")
 
 save_plot(snakemake@output[[1]], plot, width = W_CM, height = H_CM, units = "cm")

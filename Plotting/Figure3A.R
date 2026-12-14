@@ -1,5 +1,5 @@
 library(ComplexHeatmap)
-source("Unknown_Rscripts/Plots_theme.R")
+source("Scripts/Functions/Plots_theme.R")
 
 all_degs           <- read.csv("Analysis/Space_Overlap.csv")
 celltype_specific  <- read.csv("Analysis/Celltype_Specific_Space.csv")
@@ -13,14 +13,17 @@ gene_list <- list(
   'tissue specific'            = as.character(unique(tissue_specific$gene))
 )
 
-m  <- make_comb_mat(gene_list)
-mt <- t(m)
+m <- make_comb_mat(gene_list)
 
 save_device_plot(snakemake@output[[1]], function() {
-  draw(UpSet(mt,
+  draw(UpSet(m,
     comb_order       = order(comb_size(m), decreasing = TRUE),
-    top_annotation   = upset_top_annotation(mt,   gp = gpar(fill = "#a6bddb")),
-    right_annotation = upset_right_annotation(mt, gp = gpar(fill = "#a6bddb")),
-    column_names_rot = 45
-  ))
-}, width = 4, height = 6)
+    top_annotation   = upset_top_annotation(m,   gp = gpar(fill = "#a6bddb"),
+                                            height = unit(1.2, "cm"),
+                                            annotation_name_gp = gpar(fontsize = 6)),
+    right_annotation = upset_right_annotation(m, gp = gpar(fill = "#a6bddb"),
+                                              width = unit(1.2, "cm"),
+                                              annotation_name_gp = gpar(fontsize = 6)),
+    row_names_gp     = gpar(fontsize = 6)
+  ), padding = unit(c(4, 2, 2, 2), "mm"))
+}, width = 4.4, height = 2.0)

@@ -3,13 +3,12 @@ library(Seurat)
 library(ggplot2)
 library(cowplot)
 library(grid)
-source("Unknown_Rscripts/Plots_theme.R")
+source("Scripts/Functions/Plots_theme.R")
 
 W_IN <- 7.25
 H_IN <- 9.00
 SEURAT_DATA <- "/local/s8frgran/Space_Mice_SingleCell/data/data"
 
-# ── Load icons via rsvg raster (avoids grImport2 hanging) ─────────────────────
 svg_to_grob <- function(svg_path) {
   if (!file.exists(svg_path) || file.size(svg_path) == 0)
     return(grid::rectGrob(gp = grid::gpar(fill = "white", col = NA)))
@@ -28,7 +27,6 @@ p_lar_icon <- icon_panel("Plots_For_Paper/iss.svg")
 
 ts <- function(msg) message("[", format(Sys.time(), "%H:%M:%S"), "] ", msg)
 
-# ── Run CellChat ───────────────────────────────────────────────────────────────
 performCellchat <- function(cellChat_HC, cellChat_LAR) {
   CellChatDB <- CellChatDB.mouse
   cellChat_HC@DB  <- CellChatDB
@@ -70,7 +68,10 @@ if (file.exists(CACHE_FILE)) {
   message("Saved SCAT CellChat cache")
 }
 
-# ── Panel A: overview rankNet ──────────────────────────────────────────────────
+source("Scripts/Functions/cellchat_labels.R")
+object.list <- lapply(object.list, cc_wrap_labels, width = 14)
+invisible(Map(cc_check_labels_wrapped, object.list, names(object.list)))
+
 cellchat_merged <- mergeCellChat(object.list, add.names = names(object.list),
                                   cell.prefix = TRUE)
 p_overview <- rankNet(cellchat_merged, mode = "comparison", measure = "weight",
@@ -82,7 +83,6 @@ p_overview <- rankNet(cellchat_merged, mode = "comparison", measure = "weight",
         legend.text   = element_text(size = 6),
         legend.key.size = unit(2.5, "mm"))
 
-# ── Save circle plots individually: CellChat_SCAT_{Pathway}_{Group}.pdf ────────
 save_circle <- function(obj, ps, out_path) {
   wm <- getMaxWeight(object.list, slot.name = c("netP"), attribute = ps)
   pdf(out_path, width = 5, height = 5)

@@ -1,0 +1,41 @@
+# Environment for the server bundle (rules/server.Snakefile).
+#
+# Separate from velocity_export.yml, which has no scipy and no dplyr: the
+# server h5ad is written as a sparse CSC matrix through scipy, and the DEG
+# relabelling uses dplyr::recode. Adding them to the velocity env would
+# invalidate the velocity outputs for no reason.
+name: server-export
+
+channels:
+  - conda-forge
+  - bioconda
+  - defaults
+
+dependencies:
+  - r-base=4.3
+  - r-seurat
+  - r-seuratobject
+  - r-matrix
+  - r-dplyr
+  - r-reticulate
+  # PINNED TO 3.14 ON PURPOSE -- do not relax to >=3.9.
+  #
+  # reticulate binds R to libpython at runtime and refuses any interpreter not
+  # built with --enable-shared. conda-forge's python 3.15 builds
+  # (3.15.0-h6e52b48_100_cp315) ship no libpython3.15.so at all, so the solver
+  # taking 3.15 makes every rule in rules/server.Snakefile fail at use_python()
+  # with "was not built with a shared library".
+  #
+  # 3.14 (3.14.4-habeac84_100_cp314) does ship libpython3.14.so, and is what
+  # envs/velocity_export.yml resolved to -- that env is the one the old
+  # standalone PrepareServerFiles.R ran against, so this combination is known
+  # to work here.
+  #
+  # If this breaks again, the check is: does
+  #   .snakemake/conda/<hash>_/lib/libpython*.so
+  # exist? If not, the python build is the problem, not the R code.
+  - python=3.14
+  - anndata
+  - h5py
+  - scipy
+  - numpy

@@ -1,0 +1,20 @@
+# Environment for rule render_paper.
+#
+# Minimal on purpose: paper.qmd and _paper_setup.R use base R only, so beyond R
+# itself this needs only what quarto's R engine requires.
+#
+# r-rmarkdown is NOT optional, despite nothing in the .qmd calling it: quarto
+# starts its knitr engine through rmarkdown and fails at
+# "loadNamespace(x): there is no package called 'rmarkdown'" without it. Found
+# by rendering with knitr alone, which gets far enough to look like it works.
+#
+# The quarto binary itself is installed system-wide (quarto 1.9.32 on the
+# laptop) and is not packaged here; it bundles its own pandoc, so pandoc is not
+# a dependency either.
+name: render_paper
+channels:
+  - conda-forge
+dependencies:
+  - r-base=4.3
+  - r-knitr
+  - r-rmarkdown

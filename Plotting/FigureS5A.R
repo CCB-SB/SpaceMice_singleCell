@@ -2,15 +2,16 @@ library(ggplot2)
 library(stringr)
 library(cowplot)
 library(dplyr)
-source("Unknown_Rscripts/Plots_theme.R")
+source("Scripts/Functions/Plots_theme.R")
 
-W_CM <- 14   # cm
-H_CM <- 16   # cm
+W_CM <- 18.4
+H_CM <- 11.36
+
+MAX_X_LABEL_CHARS <- 36
 
 ccl_specific <- read.csv("Analysis/Cellcluster_Specific_Space.csv")
 ccl_specific <- ccl_specific[!is.na(ccl_specific$celltype_overview2), ]
 
-# Top 5 most-recurring genes per cell-type cluster (≥2 cell types)
 top_genes_per_cluster <- lapply(unique(ccl_specific$celltype_overview2), function(ct) {
   t <- as.data.frame(table(ccl_specific$gene[ccl_specific$celltype_overview2 == ct]))
   t <- t[order(t$Freq, decreasing = TRUE), ]
@@ -23,7 +24,6 @@ data_to_plot <- ccl_specific[
   ccl_specific$gene %in% unlist(top_genes_per_cluster)[!is.na(unlist(top_genes_per_cluster))], ]
 data_to_plot <- data_to_plot[!is.na(data_to_plot$celltype_overview2), ]
 
-# ── Gene category annotation (same logic as FigureS4A.R) ─────────────────────
 ecm_override   <- c("Adamtsl1","Adamtsl2","Adamtsl4","Adamts1","Adamts4",
                      "Adamts5","Col1a1","Col1a2","Col3a1","Col4a1","Col4a2",
                      "Col6a1","Col6a2","Col6a3","Fn1","Lama2","Lama4",
@@ -62,12 +62,14 @@ data_to_plot$gene <- factor(data_to_plot$gene, levels = unique(data_to_plot$gene
 data_to_plot$cluster_label <- str_replace_all(data_to_plot$celltype_overview2, " ", "\n")
 data_to_plot$cluster_label <- str_replace_all(data_to_plot$cluster_label, "/", "/\n")
 data_to_plot$cluster_col   <- data_to_plot$cluster_label
-data_to_plot$cluster_row   <- data_to_plot$cluster_label  # copy for y-direction facet
-data_to_plot$celltype_label <- paste(data_to_plot$celltype, data_to_plot$Tissue, sep = ", ")
+data_to_plot$cluster_row   <- data_to_plot$cluster_label
+data_to_plot$celltype_label <- truncate_labels(
+  paste(data_to_plot$celltype, data_to_plot$Tissue, sep = ", "),
+  MAX_X_LABEL_CHARS,
+  group = data_to_plot$cluster_label)
 
-# ── Plot ──────────────────────────────────────────────────────────────────────
 plot <- ggplot(data_to_plot,
-               aes(x = celltype_label, y = gene, fill = avg_log2FC.x)) +
+               aes(x = celltype_label, y = gene, fill = avg_log2FC)) +
   geom_tile(color = "white", linewidth = 0.2) +
   facet_grid(cluster_row ~ cluster_label,
              scales = "free", space = "free") +
@@ -86,7 +88,8 @@ plot <- ggplot(data_to_plot,
     plot.margin       = margin(2, 3, 2, 2, "mm")
   ) +
   scale_fill_gradient2(low = "#4575b4", mid = "white", high = "#d73027",
-                       midpoint = 0, name = "Mean log2(fold-change) (SPY)") +
+                       midpoint = 0,
+                       name = "log2(fold-change), flight vs. ground") +
   xlab("") + ylab("")
 
 save_plot(snakemake@output[[1]], plot, width = W_CM, height = H_CM, unit = "cm")

@@ -18,7 +18,7 @@ if (not os.environ.get('PYTHONHTTPSVERIFY', '') and
 baseurl = "genetrail3.bioinf.uni-sb.de"
 basepath= ""
 
-proxy = os.environ.get('https_proxy', '') #http://www-proxy.uni-saarland.de:3128/
+proxy = os.environ.get('https_proxy', '')
 if proxy:
     con = HTTPSConnection(proxy.split("//", 1)[1].rsplit("/")[0])
     con.set_tunnel(baseurl)
@@ -82,7 +82,6 @@ def runJob(key):
 def downloadResult(key, res, path):
     url = "https://%s%s/api/resource/%s/download/?session=%s" % (baseurl, basepath, str(res), key)
     urllib.request.urlretrieve(url, path)
-
 
 def getSession(organism):
     sessionurl = '/api/session'

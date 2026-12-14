@@ -1,0 +1,22 @@
+# Minimal environment for the per-mouse consistency panel, which is the only
+# figure needing ggh4x::facet_nested for its nested cell-group / gene strips.
+#
+# Deliberately NOT added to envs/plotting.yaml: changing that file alters its
+# conda hash and would rerun every plotting rule in the pipeline. A separate
+# env isolates the new dependency to the one rule that uses it.
+#
+# Contents are the minimum this script and Scripts/Functions/Plots_theme.R need:
+# cowplot for theme_cowplot(), svglite for the .svg that save_plot() writes.
+name: plotting_nested
+channels:
+  - conda-forge
+  - bioconda
+  - defaults
+dependencies:
+  - r-base=4.3
+  - r-ggplot2
+  - r-ggh4x
+  - r-dplyr
+  - r-data.table
+  - r-cowplot
+  - r-svglite

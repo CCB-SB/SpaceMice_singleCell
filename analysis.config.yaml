@@ -8,11 +8,19 @@ CelltypeComposition:
   metadata_column: "CellOntology_Name"
   
 
-Comparisons: 
-  comp1: 
+Comparisons:
+  comp1:
     v1: "HC"
     v2: "LAR"
     metadata: "group"
+    # Pooled across age, so age is blocked as a main effect (~ 0 + group + age)
+    # instead of being left in the residual. Only set this where the comparison
+    # pools across the covariate: comp2/comp3 subset BY age and comp4/comp5
+    # contrast ON age, so blocking there is meaningless or impossible.
+    # Cell types where age is confounded with the contrast fall back to the
+    # unblocked design automatically; see getDEGsCelltypeSeparated_muskat.
+    # Applies to the pseudobulk methods only - Seurat's Wilcoxon cannot block.
+    block_column: "age"
   comp2: 
     v1: "HC"
     v2: "LAR"
@@ -43,10 +51,161 @@ EWCE:
   category2: "group"
   category1: "CellOntology_Name"
 
-DEG: 
+DEG:
   method: ["limma-voom", "wilcox"]
   celltype_column: "CellOntology_Name"
+  # Minimum fraction of cells of the tested cell type in which a gene must be
+  # detected, in AT LEAST ONE arm, for its call to be kept. This is Seurat's
+  # min.pct, which getDEGsCelltypeSeparated_Seurat has always passed as 0.1;
+  # setting it here applies the same criterion to the pseudobulk path, which
+  # previously had none. pbDS() filters on counts, which cannot separate "low
+  # in every cell" from "absent except in a few droplets".
+  #
+  # 0.1 is Seurat's default and the value the Wilcoxon arm already uses. It is
+  # chosen for consistency, not from the data: detection falls off smoothly
+  # across the significant calls (97.0 / 92.6 / 79.4 / 61.4 / 36.4% clear
+  # 1/2/5/10/20%), so there is no natural break to put it at. See
+  # Scripts/check_detection_floor.R, which measured this.
+  #
+  # Set to 0 to restore the unfiltered behaviour.
+  min_pct: 0.1
+  # Only applied to Seurat's model-based tests (LR, negbinom, poisson, MAST).
+  # Seurat ignores latent.vars for the Wilcoxon test, so this does NOT make the
+  # wilcox method donor-aware -- that is what the limma-voom pseudobulk method
+  # is for.
   latent_variables: ["sample"]
+
+PerMouse:
+  # Genes the per-mouse pseudobulk export ALWAYS carries, whether or not they
+  # are differentially expressed in that tissue's pooled contrast.
+  #
+  # WHY THIS KEY EXISTS. analysis_per_mouse_pseudobulk.R otherwise exports only
+  # the genes significant in the pooled HCvsLAR contrast for that tissue, which
+  # is the right default (exporting every gene x sample x cell type would be two
+  # orders of magnitude larger). But it made the per-mouse panels conditional on
+  # a DE result: the Figure 4 inflammation panel could only be drawn in GAT,
+  # because GAT is where three of the four core immune genes happen to clear
+  # significance in the FLIGHT contrast -- while the panel is about the AGE
+  # contrast. That is a selection the panel's caption claimed it did not make.
+  #
+  # Listing the genes here instead makes the selection what it says it is:
+  # defined in advance, by gene-set membership, independent of any result.
+  #
+  # THE FOUR CORE IMMUNE GENES are the only genes belonging to ALL FOUR immune
+  # hallmark sets that dominate both aging arms (TNFA_SIGNALING_VIA_NFKB, both
+  # interferon responses, INFLAMMATORY_RESPONSE). Figure4_AgeEvidence.R and
+  # FigureS_WilcoxAgeSecondary.R both read this list rather than carrying their
+  # own copy, so the panels and the export cannot drift apart.
+  #
+  # CXCL11 IS UNDETECTED EVERYWHERE, AND THAT IS NOW A RESULT (checked
+  # 2026-12-03, after the first unconditional export).
+  #
+  # Before this key existed, Cxcl11's absence from the per-mouse tables was
+  # confounded with "not significant in the pooled contrast" and said nothing.
+  # Exported unconditionally it still appears in 0 of 23 tissues and 0 cell
+  # types -- it fails min_cells / min_total_count everywhere -- while the other
+  # three are detected in 17, 23 and 22 tissues respectively. So it is not
+  # detected in this dataset, full stop.
+  #
+  # That is consistent with C57BL/6 carrying a frameshift null allele at Cxcl11
+  # (Qi et al., Immunogenetics 2014, doi:10.1007/s00251-014-0761-x; Dalit et al.,
+  # Immunol Cell Biol 2022, doi:10.1111/imcb.12541). BE CAREFUL WHAT THAT CLAIMS:
+  # the published frameshift is reported to prevent production of the mature
+  # CXCL11 protein. Whether the transcript here is absent, degraded, or simply
+  # not counted under this annotation is NOT determined by the observation above,
+  # and the animals' strain is not recorded anywhere in this repository. The
+  # defensible statement is "undetected in these data, consistent with the
+  # reported C57BL/6 null allele" -- not that the frameshift explains it.
+  #
+  # It is kept in the list because exporting it is what produces that evidence
+  # each run. The figures already drop it on their own: both read the genes
+  # FOUND, not the genes requested, so Figure 4's per-mouse panel draws three.
+  # The Methods and the caption must say three genes, not four.
+  #
+  # CHANGING THIS LIST DOES NOT TRIGGER A RERUN. The config reaches the rule
+  # through params:, not input:, so snakemake will not notice. Declaring the
+  # config as an input would fix that and would also invalidate all 23 per-mouse
+  # exports on any unrelated edit to this file -- they read the full Seurat
+  # object per tissue, so that is an expensive default for a file that gets
+  # touched often. Instead, after editing this list, force the exports:
+  #   snakemake --forcerun per_mouse_pseudobulk \
+  #     $(for t in <tissues>; do echo Results/$t/DEGs/per_mouse_pseudobulk_limma-voom_for_CellOntology_Name.csv; done)
+  always_export_genes: ["Cxcl10", "Cxcl11", "Irf1", "Ripk2"]
+
+  # Genes of the condition x age interaction calls, exported per mouse so the
+  # interaction result can be shown at the level of individual animals
+  # (Fig. S15). Reviewer R2.2 asked for exactly this and the round-2 letter
+  # declined it, because the export is driven by the POOLED contrast's DEG list
+  # and carries none of these genes. This key is the fix.
+  #
+  # IT IS A SEPARATE KEY FROM always_export_genes ON PURPOSE. That list is
+  # defined by gene-set membership, in advance, independent of any result, and
+  # the Figure 4 caption says so. These genes are the opposite: they are chosen
+  # BECAUSE the model called them. Merging the two would quietly make that
+  # caption false. Keep them apart, and keep the Fig. S15 caption explicit that
+  # its genes are the model's own calls and the panel is a display, not a test.
+  #
+  # The 33 calls, by where they arise: 22 in the heart-ventricle immune cluster,
+  # 7 in forebrain microglia, 2 in GAT microvascular endothelium, 1 in heart
+  # ventricle endothelium (Hbb-bs) and 1 in MAT T cells (Try5). The figure draws
+  # all of them: significance is reported under one family only (p_adj.loc), so
+  # the export and the figure cover the same set.
+  #
+  # Re-derive with:
+  #   p_adj.loc < 0.05 & |logFC| > 0.5 in Analysis/Condition_Age_MixedModel.csv
+  # If the interaction fit is re-run and the calls change, this list is stale.
+  # Fig. S15's script checks it against the fit and stops rather than drawing a
+  # subset silently.
+  #
+  # Only the four tissues carrying calls need re-exporting; the other nineteen
+  # keep tables without these genes, which costs the figure nothing:
+  #   snakemake --forcerun per_mouse_pseudobulk \
+  #     Results/{Heart_Ventricles,Myeloid_Forebrain,GAT,MAT}/DEGs/\
+  # per_mouse_pseudobulk_limma-voom_for_CellOntology_Name.csv
+  interaction_export_genes:
+    # Heart_Ventricles, "Immune Cell" (22) -- the cluster the manuscript no
+    # longer interprets; exported so the reviewer can see why.
+    ["Camp", "Ccl9", "Cebpd", "G0s2", "Gmfg", "Hmgn2", "Hp", "Ifngr1", "Itga4",
+     "Lcn2", "Ly6g", "Mcemp1", "Mmp8", "Mmp9", "Ngp", "Olfm4", "Pglyrp1",
+     "Prdx5", "Rbms1", "Retnlg", "S100a8", "S100a9",
+     # Myeloid_Forebrain, microglial cell (7)
+     "Atf3", "Ier3", "H2-Eb1", "Pde2a", "Gm1673", "S100a1", "Sptbn1",
+     # Heart_Ventricles, endothelial cell of vascular tree (1)
+     "Hbb-bs",
+     # GAT, microvascular endothelial cell (2)
+     "Sparcl1", "Neat1",
+     # MAT, T cell (1)
+     "Try5"]
+
+# Bundle served to the data browser (rules/server.Snakefile).
+Server:
+  # DE method the browser reports. limma-voom, not wilcox: mouse is the
+  # biological replicate (reviewer R2.1), and this is the same choice as
+  # Figures.primary_deg_method below. It is a SEPARATE key because the figures
+  # and the browser are allowed to disagree while one of them is being
+  # re-checked; keep them equal unless there is a stated reason not to.
+  #
+  # The method appears in the output filename, so switching it here produces a
+  # differently named file rather than overwriting the other method's bundle.
+  # The browser's loader has to be pointed at the new name.
+  #
+  # NOTE ON WHAT THE BROWSER LOSES AND GAINS. The pseudobulk table has no
+  # pct.1/pct.2 (detection rates are computed for the min.pct filter and then
+  # dropped in applyMinPctFilter) but does carry the moderated t as
+  # stat/stat_name. The AGE and AGS comparisons are also much sparser than
+  # under wilcox -- they are fitted from 2+2 animals and in several tissues the
+  # ground-arm age contrast is not estimable at all.
+  deg_method: "limma-voom"
+  # Compression for the DietSeurat'ed per-tissue .rds. "xz" is what CleanRDS.R
+  # used -- smallest files, but minutes to hours per tissue. "gzip" is far
+  # faster for roughly 30% more disk.
+  rds_compress: "xz"
+  # Cell-level metadata carried into the h5ad obs and the per-sample CSV.
+  # Everything else is dropped before export, so nothing internal or
+  # provisional reaches the browser by accident.
+  meta_columns: ["sample", "CellOntology_Name", "CellOntology_ID",
+                 "Overview_CellID", "percent.mt", "nCount_RNA", "nFeature_RNA",
+                 "group", "plate", "pool", "age", "num", "tissue"]
 
 enrichment:
     categories:
@@ -60,20 +219,101 @@ enrichment:
     organism:
         - 10116 # Mus Musculus  # 9606 #human
 
+Figures:
+  # The plotting rules emit one panel per DE method (and per ranking variant for
+  # pathway panels), so the assembled figures must say which one they use rather
+  # than letting file-glob order decide. These values select the panels that go
+  # into Plots_For_Paper/Assembled/.
+  # Pseudobulk (mouse = biological replicate) is the primary analysis, per
+  # reviewer R2.1. Set to "wilcox" to rebuild the figures from the cell-level
+  # Wilcoxon test instead; both panel variants are produced by the pipeline.
+  primary_deg_method: "limma-voom"
+  # Ranked on the moderated t from the donor-level pseudobulk fit, per reviewer
+  # R's request for "a signed donor-level pseudobulk statistic, such as the
+  # moderated limma statistic". It carries effect size and its uncertainty in
+  # one signed number; signed_p discards the magnitude and logfc ignores the
+  # variance. Verified on BAT: stat_name = "t", fully populated, sign agrees
+  # with avg_log2FC in 100% of rows.
+  primary_rank_method: "stat"
+  # Hallmarks, not GO, for the main-text pathway panels. GO moves to the
+  # supplement via the generic rules, which write into pathway_alternatives/.
+  #
+  # The reason is specific and measurable. GO's BROADEST terms include a block
+  # whose names assert muscle biology and whose core leading edges are 90-100%
+  # ribosomal protein genes: myoblast fusion (68 cell types, 100% ribosomal),
+  # syncytium formation (64, 100%), striated muscle contraction (62, 95%),
+  # myotube differentiation (55, 100%). Reporting those as a depleted myogenic
+  # programme would have asserted muscle biology in microglia and endothelium.
+  # Across the whole GO result this is 7% of enrichments, so GO is NOT mostly
+  # ribosomal -- 80% of enriched terms contain no ribosomal protein gene in
+  # their core at all -- but the affected terms are concentrated among the
+  # broadest, which is where a reader looks.
+  #
+  # The hallmark collection is curated against exactly this kind of redundancy
+  # (Liberzon et al., Cell Syst 2015), so the main figure needs no grouping
+  # step of ours and no cluster naming to defend.
+  #
+  # Set back to "go" to restore the previous main figures; everything downstream
+  # follows this one value.
+  primary_gene_sets: "hallmark"
+  primary_direction: "all"
+
 GSEA:
-  rank_method: ["genetrail", "signed_p", "pval"]   # options: genetrail | pval | logfc | signed_p
-  trim_n: 800                # genes kept (top+bottom combined); 0 = no trim
+  # options: genetrail | pval | logfc | signed_p | stat
+  # "stat" is the moderated test statistic from the donor-level pseudobulk fit
+  # and is only available for deg_method=limma-voom (Seurat's Wilcoxon returns
+  # no such statistic). It is the ranking reviewer R asked the enrichment to
+  # use, and primary_rank_method below should point at it once the DEG step
+  # has been re-run with the column retained.
+  rank_method: ["genetrail", "signed_p", "pval", "stat"]
+  # No trimming. Truncating to the 800 most extreme genes did not just reduce
+  # the input: gseapy applies min_size/max_size to the gene set AFTER
+  # intersecting it with the ranked list, so a trimmed list let oversized,
+  # non-specific terms through the max_size filter. GOCC_EXTRACELLULAR_SPACE
+  # (1,793 genes) was reported as enriched in 23 cell types on that basis,
+  # while a full ranked list excludes it as intended. Reviewer R asked for the
+  # full eligible list; this is also the only setting under which max_size
+  # below means what it says.
+  trim_n: 0                  # genes kept (top+bottom combined); 0 = no trim
   permut: 1000
   threads: 2                 # threads per gseapy call
   workers: 8                 # parallel tissue/celltype workers
   min_size: 10               # minimum gene-set size
   max_size: 500              # maximum gene-set size
-  gene_sets: ["go", "msigdb", "hallmark"]  # go=m5.go, msigdb=m2.all, hallmark=mh.all (mouse)
-  direction: ["all", "up", "down"]          # all=both, up=upregulated only, down=downregulated only
+  # go=m5.go, hallmark=mh.all (mouse). "msigdb" (m2.all, curated sets) is still
+  # supported by PathwayAnalysis_Python_New.py but is no longer run.
+  #
+  # WHY m2 WAS DROPPED (2026-12-07). No m2 result is reported anywhere: the
+  # main-text panels are hallmark, the supplementary pathway clusters and the
+  # stability figure are GO, and Data S8 carries the primary hallmark plus the
+  # wilcox GO tables. m2 appeared only in the pathway_alternatives/ grid, which
+  # no manuscript, supplement or response-letter text cites. The Methods
+  # paragraph was amended to match -- it must not name a collection whose
+  # results are not shown.
+  gene_sets: ["go", "hallmark"]
+  # all=both tails of the ranking. "up" and "down" are still accepted by the
+  # script but are no longer run; they were two thirds of the whole GSEA grid.
+  #
+  # WHY (2026-12-07). The directional variants filter the DEG table by the sign
+  # of avg_log2FC BEFORE ranking (PathwayAnalysis_Python_New.py), which adds
+  # nothing and costs interpretability:
+  #
+  #   1. The direction is already in the "all" result. The script labels every
+  #      enrichment up or down from the sign of its NES, so a one-sided run
+  #      reports what the two-sided run has already said.
+  #   2. Pre-filtering changes the gene universe, so min_size/max_size are
+  #      applied after intersecting the sets with a list half the size. A
+  #      one-sided run therefore tests a DIFFERENT collection of sets than the
+  #      two-sided run, and the two are not directly comparable. This is the
+  #      same mechanism documented under trim_n above.
+  #
+  # Directional over-representation testing is still done, where it belongs:
+  # the clusterProfiler ORA runs all/up/down on the DEG lists (Data S7).
+  direction: ["all"]
 
 
-velocity:
-  loom_dir: "/local/s8frgran/Space_Mice_SingleCell/Working_Dir/Space_Mice_SingleCell/data"
+# velocity.loom_dir moved to Paths.loom_dir in general.config.yaml so that all
+# machine-specific locations are configured in one place.
 
 Monocle:
   progenitor_cell_type: "Hematopoetic Precursor Cells (HPC)"

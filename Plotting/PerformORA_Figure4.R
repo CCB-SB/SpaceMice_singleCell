@@ -2,25 +2,42 @@ library(org.Mm.eg.db)
 library(clusterProfiler)
 library(stringr)
 library(simplifyEnrichment)
+library(data.table)
 
-# Point SQLite temp files at the working directory rather than /tmp (which may be tmpfs-limited)
+source("Scripts/Functions/map_symbols.R")
+
 local_tmp <- file.path(getwd(), ".ora_tmp")
 dir.create(local_tmp, showWarnings = FALSE)
 Sys.setenv(TMPDIR = local_tmp)
 
+Tissues         <- snakemake@params$tissues
+deg_method      <- snakemake@params$deg_method
+celltype_column <- snakemake@params$celltype_column
+
+universe_symbols <- unique(unlist(lapply(Tissues, function(tissue) {
+  f <- file.path("Results", tissue, "DEGs",
+                 paste0("de_", deg_method, "_for_", celltype_column, ".csv"))
+  if (!file.exists(f)) return(character(0))
+  as.character(fread(f, select = "gene")$gene)
+})))
+if (length(universe_symbols) == 0) {
+  stop("Could not build an ORA background: no unfiltered DEG tables were read.")
+}
+
+universe_eg <- map_symbols_to_entrez(universe_symbols, "background")
+universe_entrez <- unique(universe_eg$ENTREZID)
+message(sprintf("ORA background: %d tested gene symbols -> %d Entrez IDs",
+                length(universe_symbols), length(universe_entrez)))
 
 performGOAnalysis <- function(candidate_list) {
   pw_collected <- NA
   for (tissue in names(candidate_list)) {
     tmp <- candidate_list[[tissue]]
     if (length(tmp) == 0) next
-    eg <- tryCatch(
-      bitr(str_to_title(tmp), fromType = "ALIAS", toType = "ENTREZID", OrgDb = "org.Mm.eg.db"),
-      error = function(e) { message("bitr failed for ", tissue, ": ", conditionMessage(e)); NULL }
-    )
-    if (is.null(eg) || nrow(eg) == 0) next
-    eg <- eg[!duplicated(eg$ALIAS), ]
+    eg <- map_symbols_to_entrez(tmp, tissue)
+    if (nrow(eg) == 0) next
     ego <- enrichGO(gene          = eg$ENTREZID,
+                    universe      = universe_entrez,
                     OrgDb         = org.Mm.eg.db,
                     ont           = "ALL",
                     pAdjustMethod = "BH",
@@ -36,7 +53,6 @@ performGOAnalysis <- function(candidate_list) {
   }
   pw_collected
 }
-
 
 get_similarity_wordcloud <- function(goids, go_name) {
   list <- NA
@@ -77,9 +93,6 @@ get_similarity_wordcloud <- function(goids, go_name) {
   data.frame(ID = goids, Description = go_name, wordcloud = Wordcloud_pw)
 }
 
-
-# Build gene list per group; age_cat filters to "LAR-specific" (category.x=="") or
-# "Reversed direction" (category.x!="") or NULL for all genes
 make_gene_list <- function(df, group_col, age_cat = NULL) {
   groups <- unique(df[[group_col]])
   groups <- groups[!is.na(groups) & groups != ""]
@@ -96,8 +109,6 @@ make_gene_list <- function(df, group_col, age_cat = NULL) {
   setNames(l, groups)
 }
 
-
-# Full ORA pipeline: run GO, add wordcloud, merge, write CSV
 run_ora <- function(gene_list, output_path, min_genes = 5) {
   gene_list <- gene_list[!is.na(names(gene_list)) & names(gene_list) != ""]
   gene_list <- gene_list[sapply(gene_list, length) >= min_genes]
@@ -131,18 +142,13 @@ run_ora <- function(gene_list, output_path, min_genes = 5) {
   write.csv(pw_merged, output_path)
 }
 
-
-################ Run ORA for tissue-specific genes ################################
 tissue_specific <- read.csv("Analysis/Tissue_Specific_Age.csv")
-# Exclude BAT (too few genes in original analysis)
 tissue_specific <- tissue_specific[tissue_specific$Tissue != "BAT", ]
 
 run_ora(make_gene_list(tissue_specific, "Tissue"),                          snakemake@output[[1]])
 run_ora(make_gene_list(tissue_specific, "Tissue", "LAR-specific"),         snakemake@output[[2]])
 run_ora(make_gene_list(tissue_specific, "Tissue", "Reversed direction"),   snakemake@output[[3]])
 
-
-################ Run ORA for cell-cluster-specific genes ##########################
 cellgroup_specific <- read.csv("Analysis/Cellcluster_Specific_Age.csv")
 
 run_ora(make_gene_list(cellgroup_specific, "celltype_overview2"),                          snakemake@output[[4]])

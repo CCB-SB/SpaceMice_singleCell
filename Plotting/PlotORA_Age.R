@@ -1,9 +1,7 @@
 library(ggplot2)
 library(stringr)
 library(cowplot)
-source("Unknown_Rscripts/Plots_theme.R")
-
-# ── Helpers ───────────────────────────────────────────────────────────────────
+source("Scripts/Functions/Plots_theme.R")
 
 read_ora <- function(path) {
   d <- tryCatch(read.csv(path, stringsAsFactors = FALSE), error = function(e) data.frame())
@@ -69,7 +67,6 @@ directional_plot <- function(ora_up, ora_down, title = "") {
   d$group_label <- str_replace_all(d$tissue, "_", " ")
   d$pw_label    <- str_trunc(d$Description, 45)
   d$direction   <- factor(d$direction, levels = c("LAR-specific", "Reversed direction"))
-  # triangle up = 24, triangle down = 25
   d$shape_code  <- ifelse(d$direction == "LAR-specific", 24, 25)
 
   ggplot(d, aes(x = group_label, y = pw_label,
@@ -86,8 +83,6 @@ directional_plot <- function(ora_up, ora_down, title = "") {
     xlab("") + ylab("") + ggtitle(title)
 }
 
-# ── Read data ─────────────────────────────────────────────────────────────────
-
 out_dir    <- snakemake@output[[1]]
 deg_method <- if (!is.null(snakemake@params$deg_method)) snakemake@params$deg_method else "wilcox"
 database   <- if (!is.null(snakemake@params$database))   snakemake@params$database   else "GO_BP"
@@ -101,8 +96,6 @@ ora_tissue_down <- read_ora("Analysis/ORA_tissue_down_Age.csv")
 ora_clust_all   <- read_ora("Analysis/ORA_cellCluster_Age.csv")
 ora_clust_up    <- read_ora("Analysis/ORA_cellCluster_up_Age.csv")
 ora_clust_down  <- read_ora("Analysis/ORA_cellCluster_down_Age.csv")
-
-# ── Individual barplots per direction ─────────────────────────────────────────
 
 make_individual_barplots <- function(ora_tissue, ora_clust, direction) {
   dir_tissue <- file.path(base_dir, direction, "Individual_Tissue")
@@ -133,8 +126,6 @@ make_individual_barplots(ora_tissue_all,  ora_clust_all,  "all")
 make_individual_barplots(ora_tissue_up,   ora_clust_up,   "up")
 make_individual_barplots(ora_tissue_down, ora_clust_down, "down")
 
-# ── Overview bubble plots (all DEGs) ─────────────────────────────────────────
-
 dir.create(file.path(base_dir, "all"), recursive = TRUE, showWarnings = FALSE)
 
 p_ov_tissue <- overview_bubble(ora_tissue_all, n_pw = 20, title = "Tissue-specific age DEGs — pathway overview")
@@ -146,8 +137,6 @@ p_ov_clust <- overview_bubble(ora_clust_all, n_pw = 20, title = "Cell-cluster-sp
 if (!is.null(p_ov_clust))
   save_plot(file.path(base_dir, "all", "Overview_CellCluster.pdf"),
             p_ov_clust, width = 20, height = 18, unit = "cm")
-
-# ── Directional plots (▲ up / ▼ down) ────────────────────────────────────────
 
 p_dir_tissue <- directional_plot(ora_tissue_up, ora_tissue_down,
                                   title = "Top 2 pathways per tissue — direction of age DEGs")

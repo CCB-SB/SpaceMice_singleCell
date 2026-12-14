@@ -1,4 +1,3 @@
-
   
 def get_Preprocessing_config(wildcards):
   if wildcards.Tissue in ["Myeloid_Forebrain", "Skin", "Skeletal_Stem_Cells"]:
@@ -15,7 +14,7 @@ else:
 
 rule getAutomaticAnnotation: 
   input: 
-    "data/{Tissue}/DataWithBatchCor.rds" # a file containing the pathways to each sample for the tissue
+    "data/{Tissue}/DataWithBatchCor.rds"
   output: 
     "data/{Tissue}/AutomaticAnnotation_{AnnotationMethod}_CelltypeMapping.csv", 
     "Results/{Tissue}/figures/AutomaticAnnotation_{AnnotationMethod}.pdf"
@@ -29,17 +28,16 @@ rule getAutomaticAnnotation:
   script: 
     "../Scripts/annotation_AutomaticAnnotation.R"
     
-# Takes Mapping from Cells to Annotation and includes it into the Seurat Object
 rule includeManualAnnotation: 
   input: 
-    "data/{Tissue}/DataWithBatchCor.rds", # a file containing the pathways to each sample for the tissue
+    "data/{Tissue}/DataWithBatchCor.rds",
     "data/{Tissue}/ManualAnnotation_CelltypeMapping.csv"
   output: 
     ["data/{Tissue}/AnnotatedObject.rds", 
     "Results/{Tissue}/figures/ManualAnnotation_UMAP.jpg", 
     "data/{Tissue}/figures/annotation.csv"]
   params: 
-    information = "data/{Tissue}_sample_information.csv" #"data/sample_information.csv" # the meta-data table
+    information = "data/{Tissue}_sample_information.csv"
   conda: 
     "../envs/environment_single_cell_automatic_annotation.yml"
   message: 

@@ -3,20 +3,17 @@ library(dplyr)
 library(tidyr)
 library(stringr)
 library(cowplot)
-source("Unknown_Rscripts/Plots_theme.R")
+source("Scripts/Functions/Plots_theme.R")
 
-W_IN <- 4.0   # ~10 cm
-H_IN <- 4.0   # ~10 cm
+W_IN <- 4.0
+H_IN <- 4.0
 
 Tissues         <- snakemake@params$tissues
 deg_method      <- snakemake@params$deg_method
 celltype_column <- snakemake@params$celltype_column
 
-
-# Ensure output directories exist
 for (out in snakemake@output) dir.create(dirname(out), recursive = TRUE, showWarnings = FALSE)
 
-# ── Curated ECM gene list by category ────────────────────────────────────────
 ecm_genes <- list(
   "Structural ECM" = c("Col1a2","Col3a1","Fn1","Col1a1","Ccn2"),
   "Pro-fibrotic"   = c("Acta2","Col4a1","Postn"),
@@ -25,7 +22,6 @@ ecm_genes <- list(
 )
 all_ecm <- unlist(ecm_genes, use.names = FALSE)
 
-# ── Restrict to ECM tissues ───────────────────────────────────────────────────
 ECM_TISSUES <- c("Aorta", "Heart_Atria", "Heart_Ventricles",
                  "Kidney",
                  "BAT", "GAT", "MAT", "SCAT",
@@ -52,7 +48,6 @@ system_cols    <- c(
 
 tissues_avail <- intersect(ECM_TISSUES, Tissues)
 
-# ── Load DEGs ─────────────────────────────────────────────────────────────────
 load_fc <- function(comparison_val, sig_only = FALSE) {
   do.call(rbind, lapply(tissues_avail, function(t) {
     f <- file.path("Results", t, "DEGs",
@@ -73,7 +68,6 @@ load_fc <- function(comparison_val, sig_only = FALSE) {
   }))
 }
 
-# ── Build long-format plot data frame ─────────────────────────────────────────
 make_plot_df <- function(fc_df) {
   if (is.null(fc_df) || nrow(fc_df) == 0) return(NULL)
 
@@ -85,7 +79,6 @@ make_plot_df <- function(fc_df) {
   fc_df$tissue_system <- tissue_system[fc_df$Tissue]
   fc_df$tissue_system[is.na(fc_df$tissue_system)] <- "Other"
 
-  # Ordered factors
   fc_df$gene <- factor(fc_df$gene,
                         levels = rev(unlist(ecm_genes)))
   fc_df$gene_category <- factor(fc_df$gene_category,
@@ -101,7 +94,6 @@ make_plot_df <- function(fc_df) {
   fc_df[!is.na(fc_df$Tissue), ]
 }
 
-# ── ggplot heatmap with facets ────────────────────────────────────────────────
 plot_ecm <- function(plot_df, fill_lim = 2) {
   if (is.null(plot_df) || nrow(plot_df) == 0) return(NULL)
   ggplot(plot_df, aes(x = Tissue, y = gene, fill = mean_fc)) +
@@ -129,7 +121,6 @@ plot_ecm <- function(plot_df, fill_lim = 2) {
     xlab("") + ylab("")
 }
 
-# ── Build all data ────────────────────────────────────────────────────────────
 if (length(tissues_avail) == 0) {
   for (out in snakemake@output) { pdf(out); plot.new(); title("No ECM tissues available"); dev.off() }
   quit(save = "no", status = 0)
@@ -140,7 +131,6 @@ df_spo     <- make_plot_df(load_fc("HCvsLAR_9", sig_only = FALSE))
 df_spy_sig <- make_plot_df(load_fc("HCvsLAR_4", sig_only = TRUE))
 df_spo_sig <- make_plot_df(load_fc("HCvsLAR_9", sig_only = TRUE))
 
-# Compute shared fill limit from all non-sig data
 all_fc <- c(df_spy$mean_fc, df_spo$mean_fc)
 fill_lim <- if (length(all_fc) > 0) ceiling(quantile(abs(all_fc), 0.95, na.rm = TRUE)) else 2
 fill_lim <- max(1, fill_lim)
@@ -149,17 +139,14 @@ placeholder <- function(path, msg = "No data available") {
   pdf(path); plot.new(); title(msg); dev.off()
 }
 
-# ── Output 1: SPY (all DEGs) ──────────────────────────────────────────────────
 p_spy <- plot_ecm(df_spy, fill_lim)
 if (is.null(p_spy)) placeholder(snakemake@output[[1]]) else
   save_plot(snakemake@output[[1]], p_spy, width = W_IN, height = H_IN)
 
-# ── Output 2: SPO (all DEGs) ──────────────────────────────────────────────────
 p_spo <- plot_ecm(df_spo, fill_lim)
 if (is.null(p_spo)) placeholder(snakemake@output[[2]]) else
   save_plot(snakemake@output[[2]], p_spo, width = W_IN, height = H_IN)
 
-# ── Output 3: significant only — SPY and SPO side by side ────────────────────
 p_spy_sig <- plot_ecm(df_spy_sig, fill_lim)
 p_spo_sig <- plot_ecm(df_spo_sig, fill_lim)
 

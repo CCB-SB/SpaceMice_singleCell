@@ -1,15 +1,58 @@
 name: assemble-figures
-# Used by: assemble_figures.R
-# Run as: conda run -n assemble-figures Rscript assemble_figures.R
+# Used by: rule assemble_figures (Scripts/assemble_figures.R)
+#
+# Versions are pinned to match envs/plotting.yaml as it resolved when the
+# panels were written (R 4.3.3, ggplot2 3.5.2). This is not cosmetic: the
+# panels are stored as serialised ggplot objects, and ggplot2 4.x replaced the
+# S3 ggplot class with S7, so ggplot_build() no longer dispatches on objects
+# written by 3.x. An unpinned r-ggplot2 resolved to 4.0.4 and silently forced
+# eight panels through magick rasterisation, producing part-raster PDFs for a
+# submission that requires vector line art.
+#
+# If the plotting environment is ever upgraded, re-pin these to match and
+# regenerate the panels; the two must agree.
 channels:
   - conda-forge
   - defaults
 dependencies:
-  - r-base>=4.3
-  - r-ggplot2
+  - r-base=4.3
+  - r-ggplot2=3.5.2
+  # Panel objects come in several flavours: plain gg/ggplot, patchwork,
+  # aplot (DotPlot_CellGroups) and bare gtable grobs.
   - r-patchwork
   - r-cowplot
+  - r-aplot
+  - r-ggplotify
+  # Extension geoms and label helpers referenced by the serialised panels.
+  # Without ggrepel, GeomTextRepel layers fail to draw and the panel is
+  # silently rasterised; stringr is used by scale labellers in some panels.
+  - r-ggrepel
+  - r-stringr
+  # ggraph provides the edge layers in S14C_Similarities_Celltypes; dplyr,
+  # scales and viridis are referenced from aes() expressions and scales in
+  # other panels. All must be attached at render time, not merely present.
+  - r-ggraph
+  - r-dplyr
+  - r-scales
+  - r-viridis
+  # scattermore provides the point layer of the Fig. 1D UMAPs. Same failure as
+  # ggh4x below: without it the serialised panel cannot be drawn and fell
+  # through to magick, so the whole panel -- UMAP, axes AND legend text --
+  # entered Figure 1 as one 259 x 259 px image at ~105 ppi.
+  - r-scattermore
+  # ggh4x provides facet_nested(), used by the per-mouse consistency panel
+  # (Fig. 2D). It was missing here, so that panel could not be rendered from
+  # its serialised ggplot and fell through to magick rasterisation -- which is
+  # why it appeared blurry in the assembled figure while its standalone PDF was
+  # vector. Must also be attached in assemble_figures.R, not merely installed.
+  - r-ggh4x
+  # SVG handling: grimport2 for vector import, magick/rsvg as raster fallback,
+  # Cairo for cairo_pdf font embedding.
   - r-magick
   - r-rsvg
   - r-Cairo
   - r-grimport2
+  # Needed only when the script is run standalone, where it reads the panel
+  # variant from analysis.config.yaml instead of snakemake@params.
+  - r-yaml
+  - r-svglite

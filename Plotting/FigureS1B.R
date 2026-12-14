@@ -1,18 +1,10 @@
-
 library(data.table)
-#library(ggimage)
 library(Seurat)
 library(ggplot2)
 library(dplyr)
 library(viridis)
-source("Unknown_Rscripts/Plots_theme.R")
+source("Scripts/Functions/Plots_theme.R")
 space_mice <- readRDS(snakemake@input[[1]])
-
-#space_mice <-  ScaleData(space_mice, vars.to.regress = "tissue")
-#space_mice <- RunPCA(space_mice)
-
-#space_mice <- FindNeighbors(space_mice, dims = 1:15)
-#space_mice <- FindClusters(space_mice, resolution = 0.3)
 
 space_mice <- RunUMAP(space_mice, dims = 1:15, n.neighbors = 5, n.epochs = 3000, min.dist =  0.1, spread = 0.1)
 space_mice$age[space_mice$age == 4] <- 3

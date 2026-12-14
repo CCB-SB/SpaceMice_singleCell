@@ -5,10 +5,9 @@ library(ggrepel)
 library(cowplot)
 library(clusterProfiler)
 library(org.Mm.eg.db)
-source("Unknown_Rscripts/Plots_theme.R")
+source("Scripts/Functions/Plots_theme.R")
 
 W_IN <- 7.25
-H_IN <- 9.00
 
 colors  <- read.csv("data/colors.csv", stringsAsFactors = FALSE)
 color_v <- setNames(colors$Color, colors$ID)
@@ -28,26 +27,28 @@ if (nrow(int_dat) == 0) {
 int_dat$sig <- !is.na(int_dat$p_val_adj) & int_dat$p_val_adj < 0.05 &
                abs(int_dat$avg_log2FC) > 0.5
 
-# ── Panel A: DEG count per tissue ─────────────────────────────────────────────
 tissue_counts <- int_dat[int_dat$sig, ] %>%
   group_by(Tissue) %>%
-  summarise(n_degs = n_distinct(paste(gene, celltype)), .groups = "drop") %>%
+  summarise(n_degs = n_distinct(paste(gene, celltype)),
+            n_cts  = n_distinct(celltype), .groups = "drop") %>%
   arrange(desc(n_degs)) %>%
   mutate(Tissue_label = factor(str_replace_all(Tissue, "_", " "),
-                               levels = str_replace_all(Tissue, "_", " ")))
+                               levels = str_replace_all(Tissue, "_", " ")),
+         ct_label = sprintf("%d cell type%s", n_cts, ifelse(n_cts == 1, "", "s")))
 
 p_A <- ggplot(tissue_counts, aes(x = Tissue_label, y = n_degs, fill = Tissue)) +
   geom_bar(stat = "identity", width = 0.8) +
+  geom_text(aes(label = ct_label), vjust = -0.4, size = 5 / .pt, colour = "grey25") +
+  scale_y_continuous(expand = expansion(mult = c(0, 0.18))) +
   scale_fill_manual(values = color_v, guide = "none") +
   theme_mouseonaut() +
   theme(plot.title   = element_blank(),
         axis.title = element_text(size = 8),
         axis.text    = element_text(size = 6),
         axis.text.x  = element_text(angle = 45, hjust = 1),
-        plot.margin  = margin(2, 3, 2, 2, "mm")) +
-  xlab("") + ylab("No. significant DEGs\n(interaction model)")
+        plot.margin  = margin(6, 3, 2, 2, "mm")) +
+  xlab("") + ylab("Significant DEGs")
 
-# ── Panel B: Volcano plots for top tissues ────────────────────────────────────
 top_tissues <- tissue_counts %>%
   slice_max(n_degs, n = 6) %>%
   pull(Tissue)
@@ -75,21 +76,30 @@ make_mini_volcano <- function(tis) {
           aspect.ratio = 1,
           plot.margin  = margin(1, 2, 1, 1, "mm")) +
     xlab("Interaction log2(fold-change)") + ylab("-log10(adj. p-value)") +
-    ggtitle(str_replace_all(tis, "_", " "))
+    ggtitle(sprintf("%s (%d cell type%s)",
+                    str_replace_all(tis, "_", " "),
+                    n_distinct(int_dat$celltype[int_dat$Tissue == tis]),
+                    ifelse(n_distinct(int_dat$celltype[int_dat$Tissue == tis]) == 1, "", "s")))
 }
 
 volcano_plots <- lapply(top_tissues, make_mini_volcano)
 p_B <- plot_grid(plotlist = volcano_plots, ncol = length(volcano_plots))
 
-# ── Panel C: ORA per tissue — top 5 GO BP terms each ─────────────────────────
 run_ora_tissue <- function(tis) {
   genes <- unique(int_dat$gene[int_dat$sig & int_dat$Tissue == tis])
   if (length(genes) < 3) return(NULL)
   eg <- tryCatch(bitr(genes, fromType = "SYMBOL", toType = "ENTREZID",
                       OrgDb = org.Mm.eg.db), error = function(e) NULL)
   if (is.null(eg) || nrow(eg) == 0) return(NULL)
+
+  bg_genes <- unique(int_dat$gene[int_dat$Tissue == tis])
+  bg <- tryCatch(bitr(bg_genes, fromType = "SYMBOL", toType = "ENTREZID",
+                      OrgDb = org.Mm.eg.db), error = function(e) NULL)
+  universe_ids <- if (!is.null(bg) && nrow(bg) > 0) unique(bg$ENTREZID) else NULL
+
   go_res <- tryCatch(
-    enrichGO(gene = eg$ENTREZID, OrgDb = org.Mm.eg.db, ont = "BP",
+    enrichGO(gene = eg$ENTREZID, universe = universe_ids,
+             OrgDb = org.Mm.eg.db, ont = "BP",
              pAdjustMethod = "BH", pvalueCutoff = 0.05, qvalueCutoff = 0.2,
              readable = TRUE, minGSSize = 5, maxGSSize = 500),
     error = function(e) NULL)
@@ -130,19 +140,19 @@ p_C <- if (!is.null(ora_per_tissue) && nrow(ora_per_tissue) > 0) {
              size = 7 / .pt)
 }
 
-# ── Panel D: Most frequent genes — stacked bar UP vs DOWN ────────────────────
-# Top 5 most significant genes per tissue, bar height = -log10(p_val_adj)
 top_tissue_genes <- int_dat[int_dat$sig, ] %>%
   mutate(log10p = -log10(pmax(p_val_adj, 1e-300)),
          dir    = ifelse(avg_log2FC > 0, "UP", "DOWN")) %>%
   group_by(Tissue) %>%
   slice_max(log10p, n = 5, with_ties = FALSE) %>%
   ungroup() %>%
-  # Order tissues same as Panel A (most → least DEGs)
   mutate(Tissue = factor(Tissue, levels = tissue_counts$Tissue)) %>%
-  arrange(Tissue, log10p) %>%
-  mutate(gene_key = factor(paste0(Tissue, ":", gene),
-                           levels = paste0(Tissue, ":", gene)))
+  mutate(unit_label = paste0(str_replace_all(as.character(Tissue), "_", " "),
+                             "\n", celltype)) %>%
+  arrange(Tissue, celltype, log10p) %>%
+  mutate(unit_label = factor(unit_label, levels = unique(unit_label)),
+         gene_key   = factor(paste0(unit_label, ":", gene),
+                             levels = paste0(unit_label, ":", gene)))
 
 fc_lim <- ceiling(quantile(abs(top_tissue_genes$avg_log2FC), 0.95, na.rm = TRUE))
 p_D <- ggplot(top_tissue_genes, aes(y = gene_key, x = log10p, fill = avg_log2FC)) +
@@ -153,25 +163,25 @@ p_D <- ggplot(top_tissue_genes, aes(y = gene_key, x = log10p, fill = avg_log2FC)
   scale_x_continuous(breaks = scales::breaks_pretty(n = 4),
                      expand = expansion(mult = c(0, 0.1))) +
   scale_y_discrete(labels = function(x) sub("^[^:]+:", "", x)) +
-  facet_grid(Tissue ~ ., scales = "free_y", space = "free_y") +
+  facet_grid(unit_label ~ ., scales = "free_y", space = "free_y") +
   theme_mouseonaut() +
   theme(plot.title    = element_blank(),
         axis.title    = element_text(size = 8),
         axis.text     = element_text(size = 6),
         axis.text.y   = element_text(face = "italic"),
-        strip.text    = element_text(size = 6),
+        strip.text.y  = element_text(size = 5, angle = 0, lineheight = 0.9),
+        strip.text    = element_text(size = 5),
         legend.text   = element_text(size = 6),
         legend.title  = element_text(size = 7),
         legend.key.size = unit(3, "mm"),
         plot.margin   = margin(2, 3, 2, 2, "mm")) +
   xlab("-log10(adj. p-value)") + ylab("")
 
-# ── Assemble: A (barplot) → B (volcanos) → C+D (ORA + gene freq) ─────────────
 top_row  <- plot_grid(p_A,      ncol = 1, labels = "A",         label_size = 9)
 mid_row  <- plot_grid(p_B,      ncol = 1, labels = "B",         label_size = 9)
 bot_row  <- plot_grid(p_C, p_D, ncol = 2, labels = c("C", "D"), label_size = 9)
 
 full <- plot_grid(top_row, mid_row, bot_row,
-                  ncol = 1, rel_heights = c(0.22, 0.30, 0.48))
+                  ncol = 1, rel_heights = c(0.26, 0.29, 0.45))
 
-save_plot(snakemake@output[[1]], full, width = W_IN, height = H_IN)
+save_plot(snakemake@output[[1]], full, width = W_IN, height = 15.2 / 2.54)

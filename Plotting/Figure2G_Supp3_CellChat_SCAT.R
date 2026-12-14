@@ -5,7 +5,7 @@ library(grImport2)
 library(grid)
 library(cowplot)
 
-source("Unknown_Rscripts/Plots_theme.R")
+source("Scripts/Functions/Plots_theme.R")
 
 SEURAT_DATA <- "/local/s8frgran/Space_Mice_SingleCell/data/data"
 dir.create("Plots_For_Paper", showWarnings = FALSE, recursive = TRUE)
@@ -70,31 +70,41 @@ if (!file.exists(CACHE_FILE)) {
   object.list <- readRDS(CACHE_FILE)
 }
 
-# Wrap long cell-type labels at word boundaries before plotting
-wrap_idents <- function(obj, width = 15) {
-  levels(obj@idents) <- stringr::str_wrap(levels(obj@idents), width = width)
-  obj
-}
-object.list <- lapply(object.list, wrap_idents)
+source("Scripts/Functions/cellchat_labels.R")
+object.list <- lapply(object.list, cc_wrap_labels, width = 14)
+invisible(Map(cc_check_labels_wrapped, object.list, names(object.list)))
 
-# ── Save circle plots individually: CellChat_SCAT_{Pathway}_{Group}.pdf ────────
+CIRCLE_IN  <- 3.5
+CIRCLE_CEX <- 0.9
+
 save_circle <- function(obj, ps, wm_list, out_path) {
   wm <- getMaxWeight(wm_list, slot.name = c("netP"), attribute = ps)
-  pdf(out_path, width = 5, height = 5)
-  par(mar = c(0.5, 0.5, 0.5, 0.5))
-  netVisual_aggregate(obj, signaling = ps, layout = "circle",
-                      edge.weight.max = wm[1], edge.width.max = 10,
-                      vertex.label.cex = 0.8)
+  draw_one <- function() {
+    par(mar = c(1.5, 1.5, 1.5, 1.5))
+    netVisual_aggregate(obj, signaling = ps, layout = "circle",
+                        edge.weight.max = wm[1], edge.width.max = 10,
+                        vertex.label.cex = CIRCLE_CEX)
+  }
+  pdf(out_path, width = CIRCLE_IN, height = CIRCLE_IN)
+  draw_one()
+  dev.off()
+
+  svg_path <- sub("\\.pdf$", ".svg", out_path)
+  if (identical(svg_path, out_path)) {
+    warning("Output path does not end in .pdf; no SVG written for ", out_path,
+            call. = FALSE)
+    return(invisible(NULL))
+  }
+  svg(svg_path, width = CIRCLE_IN, height = CIRCLE_IN)
+  draw_one()
   dev.off()
 }
 
-# Overview: pathway strength comparison
 cellchat <- mergeCellChat(object.list, add.names = names(object.list), cell.prefix = TRUE)
 plot_overview <- rankNet(cellchat, mode = "comparison", measure = "weight",
                          sources.use = NULL, targets.use = NULL,
                          stacked = FALSE, do.stat = TRUE)
 save_plot(snakemake@output[[1]], plot_overview, width = 7.25, height = 9)
 
-# Individual circle plots — one file per pathway × group
 save_circle(object.list$HC,  "COLLAGEN", object.list, snakemake@output[[2]])
 save_circle(object.list$LAR, "COLLAGEN", object.list, snakemake@output[[3]])

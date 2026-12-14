@@ -1,10 +1,23 @@
 name: plotting_minimal
+# Used by: rules plot_figureS4a, plot_supp_ecm_heatmap
+#
+# ggplot2 MUST MATCH envs/assemble_figures.yml (3.5.2). Panels are handed to
+# the assembly as serialised ggplot objects, and a serialised layer carries its
+# ggproto method bodies from the writing version while those closures re-bind
+# to the INSTALLED ggplot2 namespace on load. At 3.4.4 the Layer method body
+# calls the unexported helper scales_add_defaults(), which 3.5.x no longer
+# provides, so ggplot_build() failed with "could not find function" and
+# TissueSpecific_ECM_DEGs (Fig. S9A) reached the assembly as a raster -- the
+# Methods promise vector line art. Same failure class as the 3.x/4.x S7 break
+# documented in Scripts/assemble_figures.R; a minor version is enough.
+#
+# If either env is upgraded, re-pin both together and regenerate the panels.
 channels:
   - conda-forge
   - defaults
 dependencies:
   - r-base=4.3
-  - r-ggplot2=3.4.4
+  - r-ggplot2=3.5.2
   - r-dplyr
   - r-tidyr
   - r-stringr

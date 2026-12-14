@@ -1,15 +1,12 @@
 from os.path import exists, join
 
-
 def get_CellChat_comparative_analysis_input(wildcards):
   return expand(join("Results", "{Tissue}", "cellchat", wildcards.comparison, "{group}.rds"), group=[config["Comparisons"][wildcards.comparison]["v1"],config["Comparisons"][wildcards.comparison]["v2"]] , Tissue = wildcards.Tissue)
 
-
-# Save the Celltype-Composition of each Sample in a csf-File
 rule evaluateCellTypeComposition: 
   input: 
-    "/local/s8frgran/Space_Mice_SingleCell/data/data/{Tissue}/AnnotatedObject_cleaned_wAgeGroup.rds", 
-    "/local/s8frgran/Space_Mice_SingleCell/data/data/{Tissue}_sample_information.csv"
+    join(DATA_ROOT, "{Tissue}/AnnotatedObject_cleaned_wAgeGroup.rds"), 
+    join(DATA_ROOT, "{Tissue}_sample_information.csv")
   params: 
     celltypes =  lambda wc: wc.get("celltype_column")
   output: 
@@ -19,25 +16,84 @@ rule evaluateCellTypeComposition:
   script: 
     "../Scripts/analysis_getCellTypeComposition.R"
 
-# DEG analysis
-rule performDEGAnalysis: 
-  input: 
-    "/local/s8frgran/Space_Mice_SingleCell/data/data/{Tissue}/AnnotatedObject_cleaned_wAgeGroup.rds"
-  params: 
+rule performDEGAnalysis:
+  wildcard_constraints:
+    deg_method = "|".join(config["DEG"]["method"])
+  input:
+    join(DATA_ROOT, "{Tissue}/AnnotatedObject_cleaned_wAgeGroup.rds"),
+    "Scripts/Functions/DEG_analysis.R"
+  params:
     out_path = "Results/{Tissue}/DEGs/",
     config = config_file_analysis,
     celltypes =  lambda wc: wc.get("celltype_column"),
     latent_vars = "",
     deg_method = lambda wc: wc.get("deg_method")
-  output: 
-    "Results/{Tissue}/DEGs/de_{deg_method}_for_{celltype_column}.csv", 
+  output:
+    "Results/{Tissue}/DEGs/de_{deg_method}_for_{celltype_column}.csv",
     "Results/{Tissue}/DEGs/de_{deg_method}_for_{celltype_column}_FCandP_filtered.csv"
-  conda: 
+  log:
+    "logs/{Tissue}/deg_{deg_method}_for_{celltype_column}.log"
+  conda:
     "../envs/single_cell_R_diffexp.yml"
-  script: 
+  script:
     "../Scripts/analysis_performDEGAnalysis.R"
 
-# Pathway analysis (preranked GSEA via gseapy, per tissue, per gene-set database, per direction)
+rule pseudobulk_logfc:
+  input:
+    join(DATA_ROOT, "{Tissue}/AnnotatedObject_cleaned_wAgeGroup.rds"),
+    "Scripts/Functions/DEG_analysis.R"
+  params:
+    config = config_file_analysis,
+    celltypes = lambda wc: wc.get("celltype_column")
+  output:
+    "Results/{Tissue}/DEGs/pseudobulk_logfc_for_{celltype_column}.csv"
+  log:
+    "logs/{Tissue}/pseudobulk_logfc_for_{celltype_column}.log"
+  conda:
+    "../envs/single_cell_R_diffexp.yml"
+  script:
+    "../Scripts/analysis_pseudobulk_logfc.R"
+
+rule per_mouse_pseudobulk:
+  input:
+    object    = join(DATA_ROOT, "{Tissue}/AnnotatedObject_cleaned_wAgeGroup.rds"),
+    degs      = "Results/{Tissue}/DEGs/de_{deg_method}_for_{celltype_column}_FCandP_filtered.csv",
+    functions = "Scripts/Functions/DEG_analysis.R"
+  params:
+    config     = config_file_analysis,
+    celltypes  = lambda wc: wc.get("celltype_column"),
+    deg_method = lambda wc: wc.get("deg_method")
+  output:
+    "Results/{Tissue}/DEGs/per_mouse_pseudobulk_{deg_method}_for_{celltype_column}.csv"
+  log:
+    "logs/{Tissue}/per_mouse_pseudobulk_{deg_method}_for_{celltype_column}.log"
+  conda:
+    "../envs/single_cell_R_diffexp.yml"
+  script:
+    "../Scripts/analysis_per_mouse_pseudobulk.R"
+
+rule interaction_rank_tables:
+  input:
+    "Analysis/Condition_Age_MixedModel.csv"
+  output:
+    expand("Results/{Tissue}/DEGs/de_interaction_for_" +
+           config["DEG"]["celltype_column"] + ".csv", Tissue=TISSUES)
+  log:
+    "logs/interaction_rank_tables.log"
+  conda:
+    "gsea_py"
+  script:
+    "../Scripts/prepare_interaction_rank_tables.py"
+
+rule interaction_gsea:
+  input:
+    expand("Results/{Tissue}/Pathways/pathways_interaction_for_"
+           + config["DEG"]["celltype_column"]
+           + "_preranked_stat_{gene_sets}_{direction}.csv",
+           Tissue=TISSUES,
+           gene_sets=config["Figures"]["primary_gene_sets"],
+           direction=config["Figures"]["primary_direction"])
+
 rule pathway_analysis_python:
   input:
     "Results/{Tissue}/DEGs/de_{deg_method}_for_{celltype_column}.csv"
@@ -72,10 +128,9 @@ rule pathway_analysis_python:
     """
     
 
-# Export Seurat RDS -> h5ad (needed for velocity and server files)
 rule export_to_h5ad:
   input:
-    "/local/s8frgran/Space_Mice_SingleCell/data/data/{Tissue}/AnnotatedObject_cleaned_wAgeGroup.rds"
+    join(DATA_ROOT, "{Tissue}/AnnotatedObject_cleaned_wAgeGroup.rds")
   output:
     "Results/{Tissue}/velocity/{Tissue}.h5ad"
   log:
@@ -85,16 +140,16 @@ rule export_to_h5ad:
   script:
     "../Scripts/analysis_export_to_h5ad.R"
 
-
-# RNA velocity (requires loom files from velocyto; currently available for Marrow)
 rule rna_velocity:
   input:
     h5ad = "Results/{Tissue}/velocity/{Tissue}.h5ad"
   output:
     stream = "Plots_For_Paper/Figure4/velocity_{Tissue}_embedding_stream.svg",
-    latent  = "Plots_For_Paper/Figure4/velocity_{Tissue}_latent_time.svg"
+    latent  = "Plots_For_Paper/Figure4/velocity_{Tissue}_latent_time.svg",
+    stream_by_group = "Plots_For_Paper/Supplementary/velocity_{Tissue}_by_arm.svg",
+    cell_table = "Analysis/velocity_{Tissue}_per_cell.csv"
   params:
-    loom_dir       = config["velocity"]["loom_dir"],
+    loom_dir       = LOOM_DIR,
     annotation_slot = config["DEG"]["celltype_column"]
   log:
     "logs/{Tissue}/rna_velocity.log"
@@ -103,12 +158,11 @@ rule rna_velocity:
   script:
     "../Scripts/analysis_velocity.py"
 
-
 rule Trajectory analysis:
   input:
-    "/local/s8frgran/Space_Mice_SingleCell/data/data/{Tissue}/AnnotatedObject_cleaned_wAgeGroup.rds"
+    join(DATA_ROOT, "{Tissue}/AnnotatedObject_cleaned_wAgeGroup.rds")
   output:
-    temp(join("/local/s8frgran/Space_Mice_SingleCell/data/data", "{Tissue}", "subsetted_annotated_groups", "{comparison}", "{group}.rds"))
+    temp(join(DATA_ROOT, "{Tissue}", "subsetted_annotated_groups", "{comparison}", "{group}.rds"))
   params:
     "{comparison}",
     "{group}", 
@@ -120,7 +174,7 @@ rule Trajectory analysis:
 
 rule monocle_trajectory_analysis:
   input:
-    join("/local/s8frgran/Space_Mice_SingleCell/data/data", "{Tissue}", "subsetted_annotated_groups", "{comparison}", "{group}.rds")
+    join(DATA_ROOT, "{Tissue}", "subsetted_annotated_groups", "{comparison}", "{group}.rds")
   output:
     join("Results", "{Tissue}", "figures", "trajectory_analysis", "{comparison}", "{group}_trajectory.pdf")
   params:
@@ -130,11 +184,9 @@ rule monocle_trajectory_analysis:
   script:
     "../Scripts/analysis_trajectory_analysis.R"
 
-
-# Cell-Cell Chat
 rule install_CellChat:
   output:
-    "/local/s8frgran/Space_Mice_SingleCell/data/data/CellChat_installed.flag"
+    join(DATA_ROOT, "CellChat_installed.flag")
   conda:
     "../envs/cellchat.yml"
   script:
@@ -144,8 +196,8 @@ celltype_column = config["DEG"]["celltype_column"]
 
 rule CellChat_prediction:
   input:
-    join("/local/s8frgran/Space_Mice_SingleCell/data/data","{Tissue}",  "subsetted_annotated_groups", "{comparison}", "{group}.rds"),
-    "/local/s8frgran/Space_Mice_SingleCell/data/data/CellChat_installed.flag"
+    join(DATA_ROOT,"{Tissue}",  "subsetted_annotated_groups", "{comparison}", "{group}.rds"),
+    join(DATA_ROOT, "CellChat_installed.flag")
   params: 
     celltypes =  celltype_column
   output:
@@ -155,11 +207,10 @@ rule CellChat_prediction:
   script:
     "../Scripts/analysis_CellChat_prediction.R"
 
-
 rule CellChat_comparative_analysis:
   input:
     get_CellChat_comparative_analysis_input,
-    "/local/s8frgran/Space_Mice_SingleCell/data/data/CellChat_installed.flag"
+    join(DATA_ROOT, "CellChat_installed.flag")
   params:
     comparison = "{comparison}"
   output:
@@ -172,13 +223,9 @@ rule CellChat_comparative_analysis:
   script:
     "../Scripts/analysis_CellChat_comparative_analysis.R"
 
-#rule pathway_tissue_overview:
-
-
-# calculates QPCA values for all variables given in the config under PVCA>Vars
 rule getQPCA: 
   input: 
-    "/local/s8frgran/Space_Mice_SingleCell/data/data/{Tissue}/AnnotatedObject_cleaned_wAgeGroup.rds"
+    join(DATA_ROOT, "{Tissue}/AnnotatedObject_cleaned_wAgeGroup.rds")
   output: 
     ["Results/{Tissue}/QPCA_values.csv", 
     "Results/{Tissue}/figures/QPCA_results.pdf"]
@@ -189,10 +236,29 @@ rule getQPCA:
   script: 
     "../Scripts/analysis_CalculateQPCA.R"
 		
-#Calculates celltype/disease/... specificity scores for all variables given in EWCE_category1 and EWCE_category2
-rule perform_EWCE_Analysis: 
+rule getQPCA_celltype:
+  input:
+    join(DATA_ROOT, "{Tissue}/AnnotatedObject_cleaned_wAgeGroup.rds")
+  output:
+    "Results/{Tissue}/QPCA_celltype_values.csv"
+  conda:
+    "../envs/environment_single_cell_analysis.yml"
+  script:
+    "../Scripts/analysis_CalculateQPCA_celltype.R"
+
+rule aggregate_QPCA_celltype:
+  input:
+    expand("Results/{Tissue}/QPCA_celltype_values.csv", Tissue=TISSUES)
+  output:
+    "Results/QPCA_Celltype_Tissue.csv"
+  conda:
+    "../envs/environment_single_cell_analysis.yml"
+  script:
+    "../Scripts/aggregate_celltype_qpca.R"
+
+rule perform_EWCE_Analysis:
   input: 
-    "/local/s8frgran/Space_Mice_SingleCell/data/data/{Tissue}/AnnotatedObject_cleaned_wAgeGroup.rds"
+    join(DATA_ROOT, "{Tissue}/AnnotatedObject_cleaned_wAgeGroup.rds")
   params: 
     category1 = lambda wc: wc.get("EWCE_category1"),
     category2 = lambda wc: wc.get("EWCE_category2"), 

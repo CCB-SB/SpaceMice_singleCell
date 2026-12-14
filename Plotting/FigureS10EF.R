@@ -3,7 +3,7 @@ library(dplyr)
 library(tidyr)
 library(stringr)
 library(cowplot)
-source("Unknown_Rscripts/Plots_theme.R")
+source("Scripts/Functions/Plots_theme.R")
 
 TOP_N <- 4
 
@@ -20,7 +20,6 @@ celltype_colors <- c(
   "Others"                 = "grey70"
 )
 
-# ── Panel E: Immune cell cluster-specific ORA, stacked by tissue ──────────────
 ora_ccl_lar <- tryCatch(read.csv("Analysis/ORA_cellCluster_up_Age.csv"),   error = function(e) data.frame())
 ora_ccl_rev <- tryCatch(read.csv("Analysis/ORA_cellCluster_down_Age.csv"), error = function(e) data.frame())
 genes_ccl   <- tryCatch(read.csv("Analysis/Cellcluster_Specific_Age.csv"), error = function(e) data.frame())
@@ -89,25 +88,21 @@ if ((nrow(ora_ccl_lar) > 0 || nrow(ora_ccl_rev) > 0) && nrow(genes_ccl) > 0) {
     annotate("text", x = 0.5, y = 0.5, label = "No Immune Cell cluster ORA data")
 }
 
-# ── Panel F: Tissue-specific ORA barplot with gene direction labels ────────────
 ora_tis   <- tryCatch(read.csv("Analysis/ORA_tissue_Age.csv"),      error = function(e) data.frame())
 genes_tis <- tryCatch(read.csv("Analysis/Tissue_Specific_Age.csv"), error = function(e) data.frame())
 
 if (nrow(ora_tis) > 0 && nrow(genes_tis) > 0) {
   ora_sig <- ora_tis[!is.na(ora_tis$p.adjust) & ora_tis$p.adjust < 0.05, ]
 
-  # Top tissues: most pathways with >=2 driving genes
   multi_gene <- ora_sig[sapply(strsplit(ora_sig$geneID, "/"), length) >= 2, ]
   pw_per_tis <- sort(table(multi_gene$tissue), decreasing = TRUE)
   top_tis    <- head(names(pw_per_tis)[pw_per_tis >= 1], 4)
 
-  # Top 2 pathways per tissue (by p.adjust), limited to multi-gene hits
   ora_top <- do.call(rbind, lapply(top_tis, function(t) {
     sub <- multi_gene[multi_gene$tissue == t, ]
     sub[order(sub$p.adjust), ][seq_len(min(2, nrow(sub))), ]
   }))
 
-  # Gene direction lookup from Tissue_Specific_Age
   gene_dir <- unique(genes_tis[, c("gene", "Tissue", "category.y")])
 
   gene_label <- function(gene_str, tis) {
@@ -127,7 +122,6 @@ if (nrow(ora_tis) > 0 && nrow(genes_tis) > 0) {
   ora_top$term_short  <- str_wrap(str_to_title(ora_top$Description), 36)
   ora_top$tis_label   <- str_replace_all(ora_top$tissue, "_", " ")
 
-  # Order: within each tissue, ascending log_padj so most significant is at top
   ora_top <- ora_top[order(match(ora_top$tissue, top_tis), ora_top$log_padj), ]
   ora_top$term_uid <- factor(paste(ora_top$tissue, ora_top$term_short),
                              levels = unique(paste(ora_top$tissue, ora_top$term_short)))
@@ -158,6 +152,5 @@ if (nrow(ora_tis) > 0 && nrow(genes_tis) > 0) {
     annotate("text", x = 0.5, y = 0.5, label = "No tissue ORA data")
 }
 
-# ── Save ──────────────────────────────────────────────────────────────────────
 save_plot(snakemake@output[[1]], p_e, width = 8,  height = 8,  units = "cm")
 save_plot(snakemake@output[[2]], p_f, width = 12, height = 4,  units = "cm")

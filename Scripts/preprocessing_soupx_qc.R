@@ -5,17 +5,14 @@ library(cowplot)
 library(Matrix)
 library(stringr)
 
-# ── Parameters ────────────────────────────────────────────────────────────────
-sample_dir  <- snakemake@params$sample_dir   # path to CellRanger outs/ folder
+sample_dir  <- snakemake@params$sample_dir
 tissue      <- snakemake@params$tissue
 sample_name <- snakemake@params$sample_name
 
-out_plot    <- snakemake@output$qc_plot      # PDF with QC violins
-out_rds     <- snakemake@output$rds          # SoupX-corrected Seurat object
-out_stats   <- snakemake@output$stats        # CSV with per-sample QC summary
+out_plot    <- snakemake@output$qc_plot
+out_rds     <- snakemake@output$rds
+out_stats   <- snakemake@output$stats
 
-# ── SoupX tissue-specific settings ────────────────────────────────────────────
-# Returns list(genes, use_cluster) or NULL for automatic estimation
 soupx_settings <- function(tissue) {
   switch(tissue,
     "Myeloid_Forebrain" = list(
@@ -31,11 +28,10 @@ soupx_settings <- function(tissue) {
                       "Iglc1","Iglc2","Iglc3","Iglc4","Igkc"),
       use_cluster = FALSE
     ),
-    NULL   # all other tissues: automatic estimation
+    NULL
   )
 }
 
-# ── Load CellRanger matrices ───────────────────────────────────────────────────
 filt_path <- file.path(sample_dir, "outs", "filtered_feature_bc_matrix")
 raw_path  <- file.path(sample_dir, "outs", "raw_feature_bc_matrix")
 
@@ -45,13 +41,11 @@ if (!dir.exists(raw_path))  stop("raw_feature_bc_matrix not found: ", raw_path)
 filt_mat <- Read10X(filt_path)
 raw_mat  <- Read10X(raw_path)
 
-# ── Run SoupX ─────────────────────────────────────────────────────────────────
 sc <- SoupChannel(raw_mat, filt_mat)
 
 settings <- soupx_settings(tissue)
 
 if (is.null(settings)) {
-  # Automatic: need cluster labels → run quick Seurat clustering
   message(sample_name, ": running automatic SoupX estimation")
   seurat_tmp <- CreateSeuratObject(filt_mat) %>%
     NormalizeData(verbose = FALSE) %>%
@@ -68,7 +62,6 @@ if (is.null(settings)) {
 } else {
   message(sample_name, ": using marker genes for SoupX estimation")
   if (settings$use_cluster) {
-    # Need clusters for useToEst
     seurat_tmp <- CreateSeuratObject(filt_mat) %>%
       NormalizeData(verbose = FALSE) %>%
       FindVariableFeatures(verbose = FALSE) %>%
@@ -99,7 +92,6 @@ if (is.null(settings)) {
 contamination_frac <- sc$metaData$rho[1]
 message(sprintf("%s: estimated contamination = %.1f%%", sample_name, contamination_frac * 100))
 
-# Remove samples with >10% contamination
 if (contamination_frac > 0.10) {
   message(sprintf("EXCLUDED: %s — contamination %.1f%% > 10%%", sample_name, contamination_frac * 100))
   write.csv(
@@ -110,9 +102,7 @@ if (contamination_frac > 0.10) {
                pct_mt_median = NA, note = "excluded: contamination > 10%"),
     out_stats, row.names = FALSE
   )
-  # Write empty RDS so Snakemake output is satisfied
   saveRDS(NULL, out_rds)
-  # Write minimal plot
   pdf(out_plot)
   plot(0, type = "n", axes = FALSE, xlab = "", ylab = "")
   text(0, 0, sprintf("EXCLUDED\n%s\ncontamination = %.1f%%", sample_name, contamination_frac * 100),
@@ -121,16 +111,13 @@ if (contamination_frac > 0.10) {
   quit(save = "no", status = 0)
 }
 
-# Adjust counts
 adj_mat <- adjustCounts(sc, roundToInt = TRUE, verbose = FALSE)
 
-# ── Build Seurat object & compute QC metrics ───────────────────────────────────
 seurat <- CreateSeuratObject(adj_mat, project = sample_name, min.cells = 0, min.features = 0)
 seurat[["percent.mt"]] <- PercentageFeatureSet(seurat, pattern = "^mt-")
 
 n_before <- ncol(seurat)
 
-# ── QC Violin plots (BEFORE filtering, with threshold lines) ──────────────────
 plot_df <- seurat@meta.data
 plot_df$sample <- sample_name
 
@@ -169,7 +156,6 @@ plot_out <- plot_grid(
 
 ggsave(out_plot, plot_out, width = 10, height = 5, units = "cm")
 
-# ── Apply QC filters ──────────────────────────────────────────────────────────
 seurat <- subset(seurat,
                  subset = nFeature_RNA >= 200 &
                           nFeature_RNA <= 2500 &
@@ -178,7 +164,6 @@ seurat <- subset(seurat,
 n_after <- ncol(seurat)
 message(sprintf("%s: %d → %d cells after QC filters", sample_name, n_before, n_after))
 
-# Remove samples with fewer than 50 cells
 if (n_after < 50) {
   message(sprintf("EXCLUDED: %s — only %d cells after QC", sample_name, n_after))
   saveRDS(NULL, out_rds)
@@ -193,7 +178,6 @@ if (n_after < 50) {
   quit(save = "no", status = 0)
 }
 
-# ── Save ───────────────────────────────────────────────────────────────────────
 saveRDS(seurat, out_rds)
 
 write.csv(

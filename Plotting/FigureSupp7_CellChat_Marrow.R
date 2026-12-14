@@ -3,11 +3,10 @@ library(Seurat)
 library(ggplot2)
 library(cowplot)
 library(grid)
-# grImport2 removed — causes hanging on complex SVGs
 library(rsvg)
 library(stringr)
 
-source("Unknown_Rscripts/Plots_theme.R")
+source("Scripts/Functions/Plots_theme.R")
 
 svg_to_grob <- function(svg_path) {
   if (!file.exists(svg_path) || file.size(svg_path) == 0)
@@ -18,15 +17,9 @@ svg_to_grob <- function(svg_path) {
   grid::rectGrob(gp = grid::gpar(fill = "white", col = NA))
 }
 
-# Wrap long idents at word boundaries
-wrap_idents <- function(obj, width = 15) {
-  levels(obj@idents) <- stringr::str_wrap(levels(obj@idents), width = width)
-  obj
-}
+source("Scripts/Functions/cellchat_labels.R")
+wrap_idents <- function(obj, width = 14) cc_wrap_labels(obj, width = width)
 
-# Capture a circle plot as vector grob.
-# Re-render SVG through librsvg first — produces a clean SVG that grImport2
-# can read without hanging (raw CellChat SVGs use patterns that block grImport2).
 circle_grob <- function(obj, ps, wm_list) {
   wm  <- getMaxWeight(wm_list, slot.name = c("netP"), attribute = ps)
   tmp <- tempfile(fileext = ".svg")
@@ -36,13 +29,11 @@ circle_grob <- function(obj, ps, wm_list) {
                       edge.weight.max = wm[1], edge.width.max = 10,
                       vertex.label.cex = 0.8)
   dev.off()
-  # Re-render through librsvg to get a clean, grImport2-compatible SVG
   tmp2 <- tempfile(fileext = ".svg")
   writeBin(rsvg::rsvg_svg(tmp), tmp2)
   pic  <- tryCatch(grImport2::readPicture(tmp2), error = function(e) NULL)
   if (!is.null(pic))
     return(grImport2::pictureGrob(pic, ext = "none", expansion = 0, distort = FALSE))
-  # Last resort: rsvg raster
   img <- rsvg::rsvg_nativeraster(tmp, width = 600, height = 600)
   grid::rasterGrob(img, interpolate = TRUE)
 }
@@ -111,7 +102,6 @@ object.list_O <- cached(file.path(CACHE_DIR, "cellchat_old.rds"), {
   performCellchat(cellChat_HC, cellChat_LAR)
 })
 
-# Wrap cell type labels in all 4 objects
 object.list_Y <- lapply(object.list_Y, wrap_idents)
 object.list_O <- lapply(object.list_O, wrap_idents)
 
@@ -122,7 +112,6 @@ wm_all <- getMaxWeight(
   slot.name = c("netP"), attribute = ps
 )
 
-# ── Panel A: overview rankNet — HC (Earth icon) and LAR (ISS icon) ─────────────
 add_icon <- function(p, svg_path) {
   ggdraw(p + theme(plot.title = element_blank())) +
     draw_grob(svg_to_grob(svg_path),
@@ -145,7 +134,6 @@ p_lar_ov <- rankNet(cc_lar, mode = "comparison", measure = "weight",
 p_lar_ov <- add_icon(p_lar_ov, "Plots_For_Paper/iss.svg")
 save_plot(snakemake@output[[3]], p_lar_ov, width = 3.6, height = 6)
 
-# ── Circle plots: save individually for manual assembly in Inkscape ────────────
 save_circle <- function(obj, wm_list, out_path) {
   wm <- getMaxWeight(wm_list, slot.name = c("netP"), attribute = ps)
   pdf(out_path, width = 4, height = 4)

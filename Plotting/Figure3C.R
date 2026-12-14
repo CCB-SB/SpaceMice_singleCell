@@ -1,10 +1,9 @@
 library(ggplot2)
 library(stringr)
-source("Unknown_Rscripts/Plots_theme.R")
+source("Scripts/Functions/Plots_theme.R")
 ccl_specific <- read.csv("Analysis/Cellcluster_Specific_Space.csv")
 ccl_specific <- ccl_specific[!is.na(ccl_specific$celltype_overview2) & ccl_specific$celltype_overview2 != "", ]
 
-# Classify each gene per cluster: only up, only down, or mixed
 groups <- unique(ccl_specific$celltype_overview2)
 freq <- do.call(rbind, lapply(groups, function(ct) {
   sub      <- ccl_specific[ccl_specific$celltype_overview2 == ct, ]
@@ -22,7 +21,6 @@ freq <- do.call(rbind, lapply(groups, function(ct) {
              stringsAsFactors = FALSE)
 }))
 
-# Order x-axis by total gene count descending
 total <- tapply(freq$freq, freq$Group, sum)
 freq$Group <- str_replace_all(freq$Group, "_", " ")
 total <- setNames(total, str_replace_all(names(total), "_", " "))
@@ -39,7 +37,16 @@ plot <- ggplot(freq, aes(x = Group, y = freq, fill = Group, color = Group, alpha
   theme_mouseonaut() +
   scale_fill_manual(values = colors) +
   scale_color_manual(values = colors) +
-  theme(axis.text.x = element_text(angle = 45, hjust = 1)) +
+  theme(axis.text.x           = element_text(angle = 45, hjust = 1),
+        legend.position       = "inside",
+        legend.position.inside = c(0.99, 1.02),
+        legend.justification  = c(1, 1),
+        legend.background     = element_rect(fill = alpha("white", 0.7),
+                                             colour = NA),
+        legend.key.size       = unit(2.5, "mm"),
+        legend.text           = element_text(size = 6),
+        legend.title          = element_text(size = 6),
+        legend.margin         = margin(1, 1, 1, 1)) +
   xlab("") +
   ylab("No. Cell type cluster\nSpecific DEGs") +
   guides(fill = "none", color = "none")

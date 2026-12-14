@@ -1,4 +1,3 @@
-
 drop_uninformative_genes = function (expr, level2annot) {
   if (class(expr[1, 1]) == "character") {
     expr = as.matrix(expr)
@@ -19,8 +18,6 @@ drop_uninformative_genes = function (expr, level2annot) {
   do.call(rbind, res_mat)
 }
 
-
-# Function to Read specificity scores from previously generated files
 extract_csi = function(d, category_name, category2_name, path){
   res = load_rdata(paste(path, "/ctd_", category2_name, "_", d, ".rda", sep = ""))
   df = data.frame(SI=apply(res[[1]]$specificity, 1, max))

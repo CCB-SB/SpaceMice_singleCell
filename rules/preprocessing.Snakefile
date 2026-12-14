@@ -1,5 +1,6 @@
-#
-if config["Preprocessing"]["soupXandDoubletFinder"]: 
+import re
+
+if config["Preprocessing"]["soupXandDoubletFinder"]:
   if config["Conda"]["useExistingConda"]: 
     conda_pp = "scPipeline_preprocessing_withSXaDF"
   else: 
@@ -21,23 +22,16 @@ def get_Preprocessing_config(wildcards):
   
   
   
-# Pre-processing of the samples: 
-#
-# - Use SoupX to remove contamination (if not done already, see config)
-# - Filtering to remove dead cells and outliers
-# - Use doubletFinder to detect and remove doublets (if not done already, see config)
-#
-# Input: Cellranger-Output, Annotation-File and a Config-File
-# Output: For each tissue one object containing a list of pre-processed seurat-objects
-#
 rule prepareData:
+  wildcard_constraints:
+    Tissue = "|".join(re.escape(t) for t in TISSUES)
   input:
     metaData = "data/{Tissue}_sample_information.csv",
     config =  get_Preprocessing_config
   output:
     data          = "data/{Tissue}/Preprocessed.rds",
     doubletFinder = "Results/{Tissue}/figures/Preprocessing/DoubletFinder.pdf",
-    qc_stats      = "Results/{Tissue}/Preprocessing/sample_qc_stats.csv"
+    qc_stats      = "data/precomputed/sample_qc_stats__{Tissue}.csv"
   log: 
     "logs/{Tissue}/preprocessing.log"
   conda: 
@@ -48,15 +42,12 @@ rule prepareData:
   script:
     "../Scripts/Preprocessing_SingleCell_PreProcessing.R"
 
-# Combine all Samples into one Seurat-Object using either the Seurat Merging or the Seurat Data Integration function
-# and performs Batch-Correction if defined in the config-file
-#
 rule DataMerging: 
   input: 
-    path = "data/{Tissue}/Preprocessed.rds", # a file containing the pathways to each sample for the tissue
+    path = "data/{Tissue}/Preprocessed.rds",
     config =  get_Preprocessing_config
   output: 
-    "data/{Tissue}/DataMerged.rds", #a list containing all samples from one Tissue that are preprocessed
+    "data/{Tissue}/DataMerged.rds",
     "Results/{Tissue}/Preprocessing/Ellbowplot_noBC.png"
   conda: 
     conda_pp
@@ -66,15 +57,12 @@ rule DataMerging:
   script: 
     "../Scripts/Preprocessing_DataMerging.R"
     
-# Combine all Samples into one Seurat-Object using either the Seurat Merging or the Seurat Data Integration function
-# and performs Batch-Correction if defined in the config-file
-#
 rule DataIntegration: 
   input: 
-    path = "data/{Tissue}/Preprocessed.rds", # a file containing the pathways to each sample for the tissue
+    path = "data/{Tissue}/Preprocessed.rds",
     config =  get_Preprocessing_config
   output: 
-    "data/{Tissue}/DataWithBatchCor.rds", #a list containing all samples from one Tissue that are preprocessed
+    "data/{Tissue}/DataWithBatchCor.rds",
     "Results/{Tissue}/Preprocessing/Ellbowplot_BC.png"
   conda: 
     conda_pp
@@ -84,8 +72,6 @@ rule DataIntegration:
   script: 
     "../Scripts/Preprocessing_DataIntegration.R"
 
-# Generates a html file containing plots and information about the pre-processing
-#
 rule generateSummary: 
   input: 
     Preprocessed = "data/{Tissue}/Preprocessed.rds",

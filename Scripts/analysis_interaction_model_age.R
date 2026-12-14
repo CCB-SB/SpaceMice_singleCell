@@ -6,6 +6,13 @@ library(dplyr)
 
 source("Scripts/Functions/DEG_analysis.R")
 
+.log_con <- NULL
+if (length(snakemake@log) > 0) {
+  .log_con <- file(snakemake@log[[1]], open = "wt")
+  sink(.log_con, type = "output")
+  sink(.log_con, type = "message")
+}
+
 Tissues  <- snakemake@params$tissues
 data_dir <- snakemake@params$data_dir
 
@@ -44,3 +51,15 @@ for (tissue in Tissues) {
 
 if (is.null(deg_list)) deg_list <- data.frame()
 write.csv(deg_list, snakemake@output[[1]], row.names = FALSE)
+
+if (nrow(deg_list) > 0) {
+  message(sprintf("Interaction fits returned for %d tissue x cell-type combinations in %d tissues",
+                  nrow(unique(deg_list[, c("Tissue", "celltype")])),
+                  length(unique(deg_list$Tissue))))
+}
+
+if (!is.null(.log_con)) {
+  sink(type = "message")
+  sink(type = "output")
+  close(.log_con)
+}

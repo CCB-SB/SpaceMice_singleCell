@@ -1,14 +1,22 @@
 library(ggplot2)
 library(stringr)
-source("Unknown_Rscripts/Plots_theme.R")
+source("Scripts/Functions/Plots_theme.R")
 ccl_specific <- read.csv("Analysis/Cellcluster_Specific_Age.csv")
 ccl_specific <- ccl_specific[!is.na(ccl_specific$celltype_overview2) & ccl_specific$celltype_overview2 != "", ]
 
-# Classify genes: LAR-specific (no HC aging effect) vs reversed direction (opposite in HC vs LAR)
 ccl_specific$age_type <- ifelse(ccl_specific$category.x == "",
                                 "LAR-specific", "Reversed direction")
 
 groups <- unique(ccl_specific$celltype_overview2)
+groups <- groups[!is.na(groups)]
+if (length(groups) == 0) {
+  stop("No cell-cluster-specific age genes to plot: ",
+       nrow(ccl_specific), " rows in Analysis/Cellcluster_Specific_Age.csv, ",
+       "none with a celltype_overview2 assignment.\n",
+       "This is a result, not a file error - the AGS-specific gene sets are ",
+       "empty under the current DEG method (Figures.primary_deg_method). ",
+       "Decide how Fig. 4H should report that before rerunning.")
+}
 freq <- do.call(rbind, lapply(groups, function(ct) {
   sub <- ccl_specific[ccl_specific$celltype_overview2 == ct, ]
   lar  <- length(unique(sub$gene[sub$age_type == "LAR-specific"]))
@@ -19,7 +27,6 @@ freq <- do.call(rbind, lapply(groups, function(ct) {
              stringsAsFactors = FALSE)
 }))
 
-# Order x-axis by total gene count descending
 total <- tapply(freq$freq, freq$Group, sum)
 freq$Group <- str_replace_all(freq$Group, "_", " ")
 total <- setNames(total, str_replace_all(names(total), "_", " "))

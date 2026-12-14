@@ -1,20 +1,15 @@
 loadReference <- function(filename, filename_metadata, Tissue=NA){
   print("Load Reference for Scmap")
-  #read the expression matrix
   tm.droplet.matrix = readRDS(filename)
-  #read the meta data with the annotation
   tm.droplet.metadata = read_csv(filename_metadata)
   row.names(tm.droplet.metadata) = tm.droplet.metadata %>% pull(cell)
   
-  #create the Seurat object
   ref <- CreateSeuratObject(counts = tm.droplet.matrix, project = "TabulaMuris")
   ref <- AddMetaData(ref, tm.droplet.metadata)
 
-  #only keep annotated cells
   annotated_cells = tm.droplet.metadata %>% filter(!is.na(cell_ontology_class)) %>% pull(cell)
   ref <- subset(ref, cells = annotated_cells)
   
-  #transform to a Single-cell experiment for the scmap method
   sce_ref <- Seurat::as.SingleCellExperiment(ref)
   if (!is.na(Tissue)){
     if (Tissue %in% colData(sce_ref)[["tissue"]]){
@@ -52,26 +47,21 @@ transformToSCE <- function(pbmc){
 
 getSampleList <- function(tissue){
   print("Get Sample List")
-  # dirs is the Folder with the Sample that should be annotated
   dirs <- directory_list[unlist(lapply(directory_list ,function(y) grepl(tissue, y, fixed=TRUE)))]
-  #load samples for soupX
   dirs <- lapply(dirs, function(x) paste(x ,'/outs/', sep=""))
   return(dirs)
 }
 
 getSampleListSeurat <- function(tissue, tissue.list, group.list){
   print("Get Sample List")
-  # dirs is the Folder with the Sample that should be annotated
   dirs <- directory_list[unlist(lapply(directory_list ,function(y) grepl(tissue , y, fixed=TRUE)))]
   
-  #load id, tissue and groupp for each sample
   sample_information <- lapply(dirs, function(x) {
     id <- gsub("^.*?/cellranger/","",x)
     tissue <- tissue.list[unlist(lapply(tissue.list,function(y) grepl(y , x, fixed=TRUE)))]
     group <- group.list[unlist(lapply(group.list,function(y) grepl(y , x, fixed=TRUE)))]
     new("sample", id=id,tissue=tissue, group=group, NC = 0, RpC= 0, RpG = 0, GpC=0, NG=0, NRNA=0)
   })
-  #load samples for soupX
   dirs <- lapply(dirs, function(x) paste(x ,'/outs/filtered_feature_bc_matrix/', sep=""))
   
   for (i in 1: length(dirs)){

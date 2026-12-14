@@ -4,7 +4,7 @@ library(ggplot2)
 library(patchwork)
 library(stringr)
 library(ggplotify)
-source("Unknown_Rscripts/Plots_theme.R")
+source("Scripts/Functions/Plots_theme.R")
 
 pw_cellCluster     <- tryCatch(read.csv("Analysis/ORA_cellCluster_Age.csv"),
                                error = function(e) data.frame())
@@ -20,31 +20,22 @@ if (nrow(pw_cellCluster) == 0 || nrow(cellgroup_specific) == 0) {
   quit(save = "no", status = 0)
 }
 
-################################################################################
-
-
-# Pathways 
-
 pw_cellCluster$gene <- as.list(strsplit(pw_cellCluster$geneID, '/'))
 pw_cellCluster <- pw_cellCluster[!is.na(pw_cellCluster$group),]
 cellgroup_specific <- cellgroup_specific[!is.na(cellgroup_specific$celltype_overview2),]
 
-
-# Get df with information which gene is in which pathway
 pw_plotting <- NA
 for (i in 1:length(pw_cellCluster$ID)){
   genes <- pw_cellCluster$gene[i]
   df <- data.frame(gene = unlist(genes), 
                    pathway = rep(pw_cellCluster$Description[i], length(genes)), 
                    wordcloud = rep(pw_cellCluster$wordcloud[i], length(genes)))
-  #df$pathway = pw_merged$Description[i]
   if (is.na(pw_plotting)[1]){pw_plotting <- df} else {pw_plotting <- rbind(pw_plotting, df)}
 }
 
 pw_plotting <- merge(pw_plotting, cellgroup_specific, by = "gene")
 pw_plotting$pathway <- factor(pw_plotting$pathway, levels = unique(pw_plotting$pathway[order(pw_plotting$wordcloud)])) 
 pw_plotting$gene <- factor(pw_plotting$gene, levels = unique(pw_plotting$gene[order(pw_plotting$wordcloud)])) 
-
 
 get_CellCluster_PLot <- function(pw_plotting, ct, legend = T, nfeat = 20){
   pw_sub <- pw_plotting[pw_plotting$celltype_overview2 == ct,]
@@ -104,13 +95,7 @@ get_CellCluster_PLot_legend <- function(pw_plotting){
 
 p1 <- get_CellCluster_PLot(pw_plotting, "Immune Cell", legend = T, nfeat = 30)
 
-#min(pw_plotting$avg_log2FC.y[pw_plotting$celltype_overview2 %in% c("Immune Cell", "Endothelial cell")])
-
-#legend <- get_CellCluster_PLot_legend(pw_plotting)
-#plot <- ggarrange(as.ggplot(p1),as.ggplot(p2),legend, widths = c(1,1,0.15),nrow = 1)#, ncol = 3)
-
 save_plot(snakemake@output[[1]], as.ggplot(p1), width = 18.4, height = 10, units = "cm")
-
 
 plots <- lapply(unique(pw_plotting$celltype_overview2)[!unique(pw_plotting$celltype_overview2) %in% c("Immune Cell")], function(ct) {
   tryCatch({
@@ -125,5 +110,4 @@ if (length(plots) == 0) {
   p <- wrap_plots(plots, nrow = min(4, length(plots)))
 }
 save_plot(snakemake@output[[2]], p, width = 18.4, height = 22.9, units = "cm")
-
 

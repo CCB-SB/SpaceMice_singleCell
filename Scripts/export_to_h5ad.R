@@ -1,12 +1,9 @@
-# ============================================================
-# Export Seurat objects to h5ad for CellTypist TM prediction
-# Run this first, then run train_celltypist_tabula_muris.py
-# ============================================================
-
 library(Seurat)
 library(reticulate)
 
-SEURAT_DIR          <- "/local/s8frgran/Space_Mice_SingleCell/data/data/"
+source("Scripts/Functions/paths.R")
+
+SEURAT_DIR          <- file.path(get_data_root(), "")
 EXPERT_LABEL_COLUMN <- "CellOntology_Name"
 QUERY_DIR           <- "query_h5ad/"
 PYTHON_BIN          <- "/home/s8frgran/miniconda3/envs/celltypist_env/bin/python"
@@ -15,7 +12,6 @@ dir.create(QUERY_DIR, showWarnings = FALSE)
 use_python(PYTHON_BIN, required = TRUE)
 anndata <- import("anndata")
 
-# Tissues that have a TM model (skip Eye — not in TM)
 TISSUES_TO_EXPORT <- c(
   "BAT", "GAT", "MAT", "SCAT",
   "Heart_Atria", "Heart_Ventricles",
@@ -31,7 +27,6 @@ tissue_dirs  <- list.dirs(SEURAT_DIR, full.names = TRUE, recursive = FALSE)
 tissue_names <- basename(tissue_dirs)
 rds_files    <- file.path(tissue_dirs, "AnnotatedObject_cleaned_wAgeGroup.rds")
 
-# Filter to exportable tissues with existing files
 mask <- tissue_names %in% TISSUES_TO_EXPORT & file.exists(rds_files)
 tissue_names <- tissue_names[mask]
 rds_files    <- rds_files[mask]
@@ -52,14 +47,11 @@ for (i in seq_along(rds_files)) {
     seu <- readRDS(rds_files[i])
     DefaultAssay(seu) <- "RNA"
     
-    # Use log-normalized data layer (already LogNormalize scaled to 10k)
     norm_data <- GetAssayData(seu, layer = "data")
     
-    # Gene symbols: already mouse, TM is also mouse — no conversion needed!
     gene_names <- rownames(norm_data)
     cell_names <- colnames(norm_data)
     
-    # Build obs data frame with expert label
     obs_df <- data.frame(
       row.names         = cell_names,
       CellOntology_Name = seu@meta.data[[EXPERT_LABEL_COLUMN]]

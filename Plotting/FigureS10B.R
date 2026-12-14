@@ -2,7 +2,7 @@ library(ggplot2)
 library(cowplot)
 library(stringr)
 
-source("Unknown_Rscripts/Plots_theme.R")
+source("Scripts/Functions/Plots_theme.R")
 
 colors <- read.csv("data/colors.csv")
 color_v <- colors$Color
@@ -11,8 +11,16 @@ names(color_v) <- colors$ID
 tissue_specific <- read.csv("Analysis/Tissue_Specific_Age.csv")
 tissue_specific <- tissue_specific[!is.na(tissue_specific$Tissue) & tissue_specific$Tissue != "", ]
 
-# All genes here lack a HC aging counterpart (category.x always empty);
-# split by LAR direction: upregulated = LAR-specific, downregulated = reversed
+if (nrow(tissue_specific) == 0) {
+  message("Analysis/Tissue_Specific_Age.csv has no rows: no tissue-specific ",
+          "aging genes under the donor-level analysis. Writing a placeholder.")
+  pdf(snakemake@output[[1]])
+  plot.new()
+  title("No tissue-specific aging genes\nunder the donor-level analysis")
+  dev.off()
+  quit(save = "no", status = 0)
+}
+
 tissue_specific$age_type <- ifelse(tissue_specific$category.y == "Sig. upregulated",
                                    "LAR-specific", "Reversed direction")
 
@@ -27,7 +35,6 @@ freq <- do.call(rbind, lapply(tissues, function(tis) {
              stringsAsFactors = FALSE)
 }))
 
-# Order x-axis by total gene count descending
 total <- tapply(freq$freq, freq$Group, sum)
 freq$Group <- str_replace_all(freq$Group, "_", " ")
 total <- setNames(total, str_replace_all(names(total), "_", " "))

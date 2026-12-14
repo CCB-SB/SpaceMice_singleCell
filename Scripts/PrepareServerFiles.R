@@ -1,59 +1,66 @@
-# ============================================================
-# PrepareServerFiles.R
-# Generate updated server files from cleaned RDS objects.
-#
-# Per tissue (output to OUT_DIR):
-#   {Tissue}__AnnotatedObject.h5ad          full h5ad with all metadata + UMAP
-#   {Tissue}__de_wilcox_for_CellOntology_Name_FCandP_filtered.csv
-#   {Tissue}_metadata.csv                   per-sample metadata
-#   highly_variable_genes__{Tissue}.csv
-#
-# Run from the pipeline root:
-#   cd /local/s8frgran/Space_Mice_SingleCell/Revision_Pipeline/Space_Mice_SingleCell
-#   .snakemake/conda/6844c33fff0f4033523cdfe11441d5a1_/bin/Rscript PrepareServerFiles.R
-# ============================================================
-
 suppressPackageStartupMessages({
   library(Seurat)
   library(reticulate)
   library(dplyr)
+  library(Matrix)
 })
 
-# ── Paths ─────────────────────────────────────────────────────────────────────
-RDS_DIR     <- "/local/s8frgran/Space_Mice_SingleCell/Revision_Pipeline/ServerFiles"
-RESULTS_DIR <- "Results"   # relative to pipeline root (run script from there)
-OUT_DIR     <- "/local/s8frgran/Space_Mice_SingleCell/Revision_Pipeline/ServerFiles_Updated"
+source("Scripts/Functions/paths.R")
 
-# Use the same python that is active in the current conda env
-PYTHON_BIN <- Sys.getenv("CONDA_PREFIX")
-PYTHON_BIN <- if (nchar(PYTHON_BIN) > 0) file.path(PYTHON_BIN, "bin", "python") else Sys.which("python")
+RAW_DIR     <- get_data_root()
+RESULTS_DIR <- "Results"
+OUT_DIR     <- Sys.getenv(
+  "SPACE_MICE_SERVER_OUT",
+  unset = "/local/s8frgran/Space_Mice_SingleCell/Revision_Pipeline/ServerFiles_Updated"
+)
 
-# ── Setup ─────────────────────────────────────────────────────────────────────
+PYTHON_BIN <- local({
+  has_anndata <- function(env_dir) {
+    py  <- file.path(env_dir, "bin", "python")
+    pkg <- Sys.glob(file.path(env_dir, "lib", "python*", "site-packages", "anndata"))
+    file.exists(py) && length(pkg) > 0
+  }
+  cp <- Sys.getenv("CONDA_PREFIX")
+  if (nchar(cp) > 0 && has_anndata(cp))
+    return(file.path(cp, "bin", "python"))
+  envs <- list.dirs(".snakemake/conda", recursive = FALSE, full.names = TRUE)
+  for (env in envs) {
+    if (has_anndata(env)) return(file.path(env, "bin", "python"))
+  }
+  Sys.which("python")
+})
+message("Python: ", PYTHON_BIN)
+
 dir.create(OUT_DIR, showWarnings = FALSE, recursive = TRUE)
 use_python(PYTHON_BIN, required = TRUE)
-anndata <- import("anndata")
+anndata       <- import("anndata")
+scipy_sparse  <- import("scipy.sparse")
 
-# ── Discover tissues ──────────────────────────────────────────────────────────
-rds_files    <- sort(list.files(RDS_DIR, pattern = "\\.rds$", full.names = TRUE))
-tissue_names <- sub("\\.rds$", "", basename(rds_files))
+tissue_names <- c(
+  "BAT", "Blood", "Bone", "Diaphragm", "Eye", "GAT",
+  "Heart_Atria", "Heart_Ventricles", "Large_Intestine", "Limb_Muscle",
+  "Lung", "Marrow", "MAT", "Myeloid_Cerebellum", "Myeloid_Forebrain",
+  "Myeloid_Hippocampus", "Non-myeloid_Hippocampus", "Non-myeloid_Cerebellum",
+  "Non-myeloid_Forebrain", "Pancreas", "SCAT", "Skeletal_Stem_Cells", "Liver"
+)
 
-message("Found ", length(rds_files), " tissues")
-message("RDS source:  ", RDS_DIR)
-message("Output:      ", OUT_DIR)
+META_COLS <- c("sample", "CellOntology_Name", "CellOntology_ID", "Overview_CellID",
+               "percent.mt", "nCount_RNA", "nFeature_RNA",
+               "group", "plate", "pool", "age", "num", "tissue")
+
+message("Tissues: ", length(tissue_names))
+message("Raw RDS: ", RAW_DIR)
+message("Output:  ", OUT_DIR)
 message()
 
-# ── Helper: identify sample-level metadata columns ───────────────────────────
 sample_level_meta <- function(meta, sample_col) {
-  # Columns constant within each sample (not cell-level noise)
   n_samples <- length(unique(meta[[sample_col]]))
   is_sample_level <- sapply(colnames(meta), function(col) {
     n_vals <- tapply(meta[[col]], meta[[sample_col]], function(x) length(unique(x)))
     all(n_vals == 1)
   })
-  # Always keep known sample-level columns when present
   core <- c("sample", "orig.ident", "group", "age", "tissue",
             "plate", "pool", "num")
-  # Drop known cell-level columns even if they pass the uniqueness test
   drop_pat <- "seurat_clusters|^UMAP|^umap|^PC_|nCount_|nFeature_|percent\\.|
                CellOntology|prediction\\.score|predicted\\.|doublet|S\\.Score|
                G2M\\.Score|Phase"
@@ -62,18 +69,24 @@ sample_level_meta <- function(meta, sample_col) {
   unique(meta[, keep, drop = FALSE])
 }
 
-# ── Per-tissue loop ───────────────────────────────────────────────────────────
-for (i in seq_along(rds_files)) {
+for (i in seq_along(tissue_names)) {
   tname <- tissue_names[i]
-  rds   <- rds_files[i]
-  message("── [", i, "/", length(rds_files), "] ", tname)
+  rds   <- file.path(RAW_DIR, tname, "AnnotatedObject_cleaned_wAgeGroup.rds")
+  message("── [", i, "/", length(tissue_names), "] ", tname)
 
+  if (!file.exists(rds)) {
+    message("  SKIP — RDS not found: ", rds); next }
   seu <- tryCatch(readRDS(rds), error = function(e) {
     message("  SKIP — could not read RDS: ", e$message); NULL })
   if (is.null(seu)) next
   DefaultAssay(seu) <- "RNA"
 
-  # ── 1. h5ad: full meta.data + UMAP + log-normalised expression ────────────
+  seu@meta.data <- seu@meta.data[, intersect(META_COLS, colnames(seu@meta.data)), drop = FALSE]
+  if ("age" %in% colnames(seu@meta.data)) {
+    seu@meta.data$age[seu@meta.data$age == 4] <- 3
+    seu@meta.data$age[seu@meta.data$age == 9] <- 8
+  }
+
   out_h5ad <- file.path(OUT_DIR, paste0(tname, "__AnnotatedObject.h5ad"))
   if (!file.exists(out_h5ad)) {
     tryCatch({
@@ -81,24 +94,47 @@ for (i in seq_along(rds_files)) {
       gene_names <- rownames(norm_data)
       cell_names <- colnames(norm_data)
 
-      ad <- anndata$AnnData(
-        X   = t(as.matrix(norm_data)),
-        obs = seu@meta.data,
-        var = data.frame(row.names = gene_names)
+      norm_t   <- t(norm_data)
+      norm_csc <- as(norm_t, "CsparseMatrix")
+      sp_X <- scipy_sparse$csc_matrix(
+        tuple(norm_csc@x, norm_csc@i, norm_csc@p),
+        shape = tuple(nrow(norm_csc), ncol(norm_csc))
       )
-      if ("umap" %in% names(seu@reductions))
-        ad$obsm[["X_umap"]] <- unname(seu@reductions[["umap"]]@cell.embeddings)
+
+      umap_key <- Filter(function(n) grepl("umap", n, ignore.case = TRUE),
+                         names(seu@reductions))[1]
+      if (!is.na(umap_key)) {
+        umap_coords <- unname(seu@reductions[[umap_key]]@cell.embeddings)
+        obsm_list   <- list(X_umap = umap_coords)
+        message("  UMAP : reduction '", umap_key, "' → obsm['X_umap']")
+      } else {
+        obsm_list <- list()
+        message("  UMAP : no UMAP reduction found (available: ",
+                paste(names(seu@reductions), collapse = ", "), ")")
+      }
+
+      ad <- anndata$AnnData(
+        X    = sp_X,
+        obs  = seu@meta.data,
+        var  = data.frame(row.names = gene_names),
+        obsm = obsm_list
+      )
 
       ad$write_h5ad(out_h5ad)
-      message("  h5ad : ", length(cell_names), " cells × ",
-              length(gene_names), " genes → ", basename(out_h5ad))
-      rm(norm_data, ad)
+      check     <- anndata$read_h5ad(out_h5ad)
+      has_umap  <- "X_umap" %in% names(check$obsm)
+      is_sparse <- tryCatch(scipy_sparse$issparse(check$X), error = function(e) NA)
+      fsize_mb  <- round(file.info(out_h5ad)$size / 1024^2)
+      message("  h5ad : ", length(cell_names), " cells × ", length(gene_names), " genes",
+              " | sparse=", is_sparse,
+              " | X_umap=", has_umap,
+              " | ", fsize_mb, " MB → ", basename(out_h5ad))
+      rm(norm_data, ad, check)
     }, error = function(e) message("  ERROR h5ad: ", e$message))
   } else {
     message("  h5ad : exists, skipping")
   }
 
-  # ── 2. DEG CSV (Wilcoxon) — remap comparison labels, drop raw columns ────
   deg_src <- file.path(RESULTS_DIR, tname, "DEGs",
                        "de_wilcox_for_CellOntology_Name_FCandP_filtered.csv")
   out_deg <- file.path(OUT_DIR,
@@ -108,13 +144,11 @@ for (i in seq_along(rds_files)) {
       degs <- read.csv(deg_src, check.names = FALSE)
       degs[["Unnamed: 0"]] <- NULL
 
-      # Remap contrast and subset_group to human-readable labels
       degs$contrast     <- dplyr::recode(as.character(degs$contrast),
                                          "group_4vsgroup_9" = "Age3vsAge8")
       degs$subset_group <- dplyr::recode(as.character(degs$subset_group),
                                          "4" = "3", "9" = "8")
 
-      # Map contrast + subset_group → paper comparison names
       degs$comparison <- mapply(function(ct, sg) {
         sg <- as.character(sg)
         if (is.na(sg) || sg %in% c("NA", "")) return("SP_All")
@@ -125,13 +159,12 @@ for (i in seq_along(rds_files)) {
         return(NA_character_)
       }, degs$contrast, degs$subset_group)
 
-      # Derive age_group from subset_group
       degs$age_group <- mapply(function(ct, sg) {
         sg <- as.character(sg)
         if (is.na(sg) || sg %in% c("NA", "")) return("all")
         if (grepl("HCvsLAR", ct, fixed = TRUE) && sg == "3") return("young")
         if (grepl("HCvsLAR", ct, fixed = TRUE) && sg == "8") return("mature")
-        return(NA_character_)   # AGE/AGS compare the two age groups — not applicable
+        return(NA_character_)
       }, degs$contrast, degs$subset_group)
 
       keep <- intersect(c("gene", "celltype", "contrast", "subset_group",
@@ -145,7 +178,6 @@ for (i in seq_along(rds_files)) {
     message("  DEGs : NOT FOUND — ", deg_src)
   }
 
-  # ── 3. Per-sample metadata CSV ────────────────────────────────────────────
   out_meta <- file.path(OUT_DIR, paste0(tname, "_metadata.csv"))
   tryCatch({
     meta <- seu@meta.data
@@ -163,21 +195,17 @@ for (i in seq_along(rds_files)) {
     }
   }, error = function(e) message("  ERROR meta: ", e$message))
 
-  # ── 4. Highly variable genes CSV ─────────────────────────────────────────
   out_hvg <- file.path(OUT_DIR, paste0("highly_variable_genes__", tname, ".csv"))
   tryCatch({
-    # Try each method in turn; fall back to raw feature metadata slot
     hvg_df <- tryCatch(HVFInfo(seu, method = "vst"),
                error = function(e) tryCatch(HVFInfo(seu, method = "disp"),
                error = function(e) tryCatch(HVFInfo(seu, method = "mvp"),
                error = function(e) {
-                 # Seurat v4: @meta.features; Seurat v5: @meta.data on the assay
                  feat <- tryCatch(seu@assays[["RNA"]]@meta.features,
                           error = function(e) seu@assays[["RNA"]]@meta.data)
                  if (is.null(feat) || nrow(feat) == 0) stop("no feature metadata")
                  feat
                })))
-    # If HVFInfo came back with no variance stats, recompute from counts
     has_stats <- any(c("variance.standardized", "dispersion.scaled",
                        "variance", "dispersion") %in% colnames(hvg_df))
     if (!has_stats || length(VariableFeatures(seu)) == 0) {

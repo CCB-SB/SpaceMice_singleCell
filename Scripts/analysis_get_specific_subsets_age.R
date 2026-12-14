@@ -1,8 +1,4 @@
-library(ComplexHeatmap)
-library(circlize)
-library(ggplot2)
-library(data.table)
-library(cowplot)
+source("Scripts/Functions/gene_frequency.R")
 
 Tissues          <- snakemake@params$tissues
 deg_method       <- snakemake@params$deg_method
@@ -29,8 +25,8 @@ degs_filtered$celltype_overview1 <- NA
 degs_filtered$celltype_overview2 <- NA
 for (name in unique(degs_filtered$celltype)){
   for (tissue in unique(degs_filtered$Tissue[degs_filtered$celltype == name])){
-    degs_filtered$celltype_overview1[degs_filtered$celltype == name & degs_filtered$Tissue == tissue] <- celltype_overview$Overview[celltype_overview$celltype == name & celltype_overview$tissue == tissue][1]
-    degs_filtered$celltype_overview2[degs_filtered$celltype == name & degs_filtered$Tissue == tissue] <- celltype_overview$Overview2[celltype_overview$celltype == name & celltype_overview$tissue == tissue][1]
+    degs_filtered$celltype_overview1[degs_filtered$celltype == name & degs_filtered$Tissue == tissue] <- celltype_overview$Overview[celltype_overview$CellOntology_Name == name & celltype_overview$tissue == tissue][1]
+    degs_filtered$celltype_overview2[degs_filtered$celltype == name & degs_filtered$Tissue == tissue] <- celltype_overview$Overview2[celltype_overview$CellOntology_Name == name & celltype_overview$tissue == tissue][1]
   }
 }
 
@@ -42,20 +38,15 @@ degs_overlap <- degs_overlap[degs_overlap$category.x != degs_overlap$category.y,
 
 write.csv(degs_overlap, snakemake@output[[1]])
 
-freq <- as.data.frame(table(degs_overlap$gene))
-freq <- freq[freq$Freq ==1,]
-degs_celltype <- degs_overlap[degs_overlap$gene %in% freq$Var1,]
+degs_celltype <- degs_overlap[degs_overlap$gene %in% genes_occurring_once(degs_overlap$gene),]
 write.csv(degs_celltype, snakemake@output[[2]])
 
-freq <- as.data.frame(table(degs_overlap$gene))
-degs_overlap_sup <- degs_overlap[degs_overlap$gene %in% freq$Var1[freq$Freq > 1],]
+degs_overlap_sup <- degs_overlap[degs_overlap$gene %in% genes_occurring_multiple(degs_overlap$gene),]
 l <- lapply(unique(degs_overlap_sup$celltype_overview2), function(ct){
   unique(degs_overlap_sup$gene[degs_overlap_sup$celltype_overview2 == ct])
 })
 names(l) <- unique(degs_overlap_sup$celltype_overview2)
-freq <- as.data.frame(table(unlist((l))))
-freq <- freq[freq$Freq ==1,]
-degs_overlap_sup <- degs_overlap_sup[degs_overlap_sup$gene %in% freq$Var1,]
+degs_overlap_sup <- degs_overlap_sup[degs_overlap_sup$gene %in% genes_occurring_once(unlist((l))),]
 l <- lapply(unique(degs_overlap_sup$celltype_overview2), function(ct){
   t <- as.data.frame(table(degs_overlap_sup$gene[degs_overlap_sup$celltype_overview2 == ct]))
   unique(as.character(t$Var1[t$Freq > 1]))
@@ -64,15 +55,12 @@ names(l) <- unique(degs_overlap_sup$celltype_overview2)
 degs_cellcluster <- degs_overlap_sup[degs_overlap_sup$gene %in% unlist(l),]
 write.csv(degs_cellcluster, snakemake@output[[3]])
 
-freq <- as.data.frame(table(degs_overlap$gene))
-degs_overlap_sup <- degs_overlap[degs_overlap$gene %in% freq$Var1[freq$Freq > 1],]
+degs_overlap_sup <- degs_overlap[degs_overlap$gene %in% genes_occurring_multiple(degs_overlap$gene),]
 l <- lapply(unique(degs_overlap_sup$Tissue), function(ct){
   unique(as.character(degs_overlap_sup$gene[degs_overlap_sup$Tissue == ct]))
 })
 names(l) <- unique(degs_overlap_sup$Tissue)
-freq <- as.data.frame(table(unlist((l))))
-freq <- freq[freq$Freq ==1,]
-degs_overlap_sup <- degs_overlap_sup[degs_overlap_sup$gene %in% freq$Var1,]
+degs_overlap_sup <- degs_overlap_sup[degs_overlap_sup$gene %in% genes_occurring_once(unlist((l))),]
 l <- lapply(unique(degs_overlap_sup$Tissue), function(ct){
   t <- as.data.frame(table(degs_overlap_sup$gene[degs_overlap_sup$Tissue == ct]))
   unique(as.character(t$Var1[t$Freq > 1]))

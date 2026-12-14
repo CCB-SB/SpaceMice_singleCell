@@ -24,4 +24,29 @@ plotting.Snakefile:
 preprocessing.Snakefile
 
 
+server.Snakefile:
+Builds the bundle served to the data browser, per tissue, into the directory
+named by Paths.server_dir in general.config.yaml (default ServerFiles/).
+Replaces Scripts/PrepareServerFiles.R and CleanRDS.R, which were run by hand.
+
+	Rule server_object_files
+	Reads <data_root>/{Tissue}/AnnotatedObject_cleaned_wAgeGroup.rds once and
+	writes all four object-derived files: {Tissue}__AnnotatedObject.h5ad
+	(sparse, with obsm["X_umap"]), {Tissue}.rds (DietSeurat'ed),
+	{Tissue}_metadata.csv (one row per sample) and
+	highly_variable_genes__{Tissue}.csv. Metadata is restricted to
+	Server.meta_columns and the age coding is remapped 4/9 -> 3/8 months.
+
+	Rule server_deg_table
+	Relabels the FC-and-p filtered DEG table for the browser: adds the
+	manuscript comparison names (SP_All / SPY / SPO / AGE / AGS) and age_group.
+	The DE method is Server.deg_method in analysis.config.yaml -- limma-voom,
+	not the wilcox table the old script read -- and it is part of the output
+	filename so the two bundles cannot be confused.
+
+	Rule server_all
+	Target for the whole bundle. NOT part of `rule all`:
+	  snakemake --use-conda -c4 server_all
+
+
 

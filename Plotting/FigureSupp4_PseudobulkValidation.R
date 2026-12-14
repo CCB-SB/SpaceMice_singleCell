@@ -4,10 +4,11 @@ library(tidyr)
 library(stringr)
 library(cowplot)
 library(viridis)
-source("Unknown_Rscripts/Plots_theme.R")
+source("Scripts/Functions/Plots_theme.R")
+source("Scripts/Functions/correlation.R")
 
-W_CM <- 7.25 * 2.54   # 18.4 cm
-H_CM <- 9.00 * 2.54   # 22.9 cm
+W_CM <- 7.25 * 2.54
+H_CM <- 9.00 * 2.54
 
 Tissues         <- snakemake@params$tissues
 celltype_column <- snakemake@params$celltype_column
@@ -15,7 +16,6 @@ gene_sets       <- snakemake@params$gene_sets
 rank_method     <- snakemake@params$rank_method
 direction       <- snakemake@params$direction
 
-# ── Load filtered DEGs — both methods ─────────────────────────────────────────
 load_degs <- function(method) {
   do.call(rbind, lapply(Tissues, function(t) {
     f <- file.path("Results", t, "DEGs",
@@ -33,7 +33,6 @@ load_degs <- function(method) {
 degs_wil <- load_degs("wilcox")
 degs_lv  <- load_degs("limma-voom")
 
-# ── Panel A: DEG count per tissue (wilcox vs limma-voom) ──────────────────────
 count_degs <- function(degs, label) {
   if (is.null(degs)) return(NULL)
   degs %>%
@@ -73,13 +72,12 @@ if (!is.null(cnt_all) && nrow(cnt_all) > 0) {
           axis.text.x = element_text(angle = 45, hjust = 1, size = 6),
           legend.text = element_text(size = 6),
           legend.key.size = unit(2.5, "mm"),
-          plot.margin = margin(2, 3, 2, 2, "mm")) +
+          plot.margin = margin(2, 3, 2, 12, "mm")) +
     xlab("") + ylab("No. significant DEGs")
 } else {
   p_counts <- ggplot() + theme_void()
 }
 
-# ── Panel B: FC concordance scatter (SPY, shared genes) ──────────────────────
 if (!is.null(degs_wil) && !is.null(degs_lv)) {
   spy_wil <- degs_wil %>%
     filter(comparison == "HCvsLAR_4") %>%
@@ -94,9 +92,9 @@ if (!is.null(degs_wil) && !is.null(degs_lv)) {
   fc_df <- inner_join(spy_wil, spy_lv, by = c("gene", "celltype", "Tissue"))
 
   if (nrow(fc_df) > 0) {
-    r_val <- round(cor(fc_df$FC_wilcox, fc_df$FC_lv, use = "complete.obs"), 3)
+    cb    <- cor_both(fc_df$FC_wilcox, fc_df$FC_lv)
+    r_val <- round(cb$r, 3)
 
-    # Subsample for plotting if large
     fc_plot <- if (nrow(fc_df) > 50000) fc_df[sample(nrow(fc_df), 50000), ] else fc_df
 
     p_fc <- ggplot(fc_plot, aes(x = FC_wilcox, y = FC_lv)) +
@@ -121,12 +119,13 @@ if (!is.null(degs_wil) && !is.null(degs_lv)) {
   p_fc <- ggplot() + theme_void()
 }
 
-# ── Panel C: Pathway occurrence scatter — limma-voom (Figure 2E style) ────────
 pw_collected <- NULL
 for (tissue in Tissues) {
   f <- paste0("Results/", tissue, "/Pathways/pathways_limma-voom_for_", celltype_column,
               "_preranked_", rank_method, "_", gene_sets, "_", direction, ".csv")
-  if (!file.exists(f)) next
+  if (!file.exists(f)) {
+    stop("Expected input not found: ", f)
+  }
   pw <- tryCatch(read.csv(f, stringsAsFactors = FALSE), error = function(e) NULL)
   if (is.null(pw) || nrow(pw) == 0) next
   pw$Tissue <- tissue
@@ -137,6 +136,20 @@ if (!is.null(pw_collected) && nrow(pw_collected) > 0) {
   pw_collected <- pw_collected[pw_collected$fdr.q.val < 0.05, ]
   pw_collected$contrast     <- str_replace(pw_collected$comparison, "__.*", "")
   pw_collected$subset_group <- str_replace(pw_collected$comparison, ".*__", "")
+
+  source("Scripts/Functions/pathway_clusters.R")
+
+  POOLED_LABELS <- c("POOLED", "nan", "")
+  pw_pooled_rows <- pw_collected[pw_collected$contrast == "HCvsLAR" &
+                                 pw_collected$subset_group %in% POOLED_LABELS, ]
+  if (!nrow(pw_pooled_rows)) {
+    warning("No pooled rows available; clustering on the plotted SPY/SPO rows ",
+            "instead. Categories are NOT comparable with Figure 2E.",
+            call. = FALSE)
+    pw_pooled_rows <- pw_collected
+  }
+  catmap <- pw_build_category_map(pw_pooled_rows)
+  assign_categories <- pw_make_assign_categories(catmap)
 
   pw_count <- pw_collected %>%
     filter(contrast == "HCvsLAR", subset_group %in% c("4", "9")) %>%
@@ -149,19 +162,10 @@ if (!is.null(pw_collected) && nrow(pw_collected) > 0) {
   if (nrow(pw_gr1) > 0 && nrow(pw_gr2) > 0) {
     scatter_df <- inner_join(pw_gr1, pw_gr2, by = "term") %>%
       add_count(n_celltypes.x, n_celltypes.y, name = "n_pathways") %>%
-      mutate(term_lower = str_to_lower(term),
-             text = {
-               cats <- rep("", n())
-               cats[grepl("ribosom",      term_lower)] <- "Ribosome"
-               cats[grepl("extracellular", term_lower) |
-                    grepl("matrix",        term_lower)] <- "Extracellular"
-               cats[grepl("immune",       term_lower)] <- "Immune"
-               cats[grepl("migration",    term_lower)] <- "Migration"
-               factor(cats, levels = c("","Ribosome","Extracellular","Immune","Migration"))
-             })
+      mutate(text = assign_categories(term))
 
-    colors_pw <- viridis(4)
-    names(colors_pw) <- c("Ribosome","Immune","Migration","Extracellular")
+    colors_pw <- viridis(n = max(length(catmap$levels), 1))
+    names(colors_pw) <- if (length(catmap$levels)) catmap$levels else ""
 
     p_pw <- ggplot() +
       geom_point(data = scatter_df[scatter_df$text == "", ],
@@ -173,16 +177,17 @@ if (!is.null(pw_collected) && nrow(pw_collected) > 0) {
       geom_abline(slope = 1, intercept =  0,  linetype = "dashed",  color = "gray") +
       geom_abline(slope = 1, intercept =  10, linetype = "dotted",  color = "gray") +
       geom_abline(slope = 1, intercept = -10, linetype = "dotted",  color = "gray") +
-      scale_color_manual(values = colors_pw, drop = FALSE) +
+      scale_color_manual(values = colors_pw, drop = FALSE,
+                         labels = function(x) str_wrap(x, width = 18)) +
       scale_size(range = c(1, 3)) +
       theme_mouseonaut() +
       theme(plot.title   = element_blank(),
             aspect.ratio = 1,
             axis.title   = element_text(size = 7),
             axis.text    = element_text(size = 6),
-            legend.text  = element_text(size = 6),
+            legend.text  = element_text(size = 6, lineheight = 0.9),
             legend.key.size = unit(2.5, "mm"),
-            plot.margin  = margin(2, 3, 2, 2, "mm")) +
+            plot.margin  = margin(2, 6, 2, 2, "mm")) +
       xlab("No. occurrences of pathway in SPY") +
       ylab("No. occurrences of pathway in SPO") +
       labs(color = "", size = "No. of\npathways")
@@ -193,10 +198,11 @@ if (!is.null(pw_collected) && nrow(pw_collected) > 0) {
   p_pw <- ggplot() + theme_void()
 }
 
-# ── Assemble ──────────────────────────────────────────────────────────────────
 plot <- plot_grid(p_counts, plot_grid(p_fc, p_pw, ncol = 2, labels = c("B","C"),
                                        label_size = 9),
                   ncol = 1, rel_heights = c(1.1, 1), labels = c("A",""),
                   label_size = 9)
+
+dir.create(dirname(snakemake@output[[1]]), recursive = TRUE, showWarnings = FALSE)
 
 save_plot(snakemake@output[[1]], plot, width = W_CM, height = H_CM * 0.55, unit = "cm")

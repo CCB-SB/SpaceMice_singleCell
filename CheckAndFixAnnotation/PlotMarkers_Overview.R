@@ -1,8 +1,3 @@
-# ============================================================
-# Marker validation dot plots — condensed to main cell types
-# 1-2 markers per cell type, major populations only
-# ============================================================
-
 library(Seurat)
 library(ggplot2)
 library(dplyr)
@@ -12,7 +7,6 @@ SEURAT_DIR <- "/local/s8frgran/Space_Mice_SingleCell/data/data/"
 OUT_DIR    <- paste0(snakemake@output[[1]], "/")
 dir.create(OUT_DIR, recursive = TRUE, showWarnings = FALSE)
 
-# Load abbreviation lookup
 ct_info <- tryCatch(
   read.csv("/local/s8frgran/Space_Mice_SingleCell/Revision_Pipeline/Space_Mice_SingleCell/celltype_info_updated.csv",
            stringsAsFactors = FALSE),
@@ -23,13 +17,12 @@ abbr_map <- if (nrow(ct_info) > 0 && "abbreviation" %in% names(ct_info))
 
 abbrev <- function(x) ifelse(x %in% names(abbr_map), abbr_map[x], x)
 
-# Returns list(plot = ggplot, df = data) so global limits can be computed
 get_marker_dotplot <- function(marker_list, seurat,
                                column = "CellOntology_Name",
                                title = "",
                                scale_expr = FALSE,
-                               exp_limits = NULL,   # shared color scale limits
-                               pct_limits = c(0, 1) # shared size scale limits
+                               exp_limits = NULL,
+                               pct_limits = c(0, 1)
                                ) {
   markers <- unique(unlist(marker_list))
   markers <- markers[markers %in% rownames(seurat)]
@@ -70,10 +63,8 @@ get_marker_dotplot <- function(marker_list, seurat,
     arrange(cluster_rank)
   gene_order <- unique(gene_top_cluster$gene)
 
-  # Apply abbreviations — same abbreviation = same cell type (different spelling)
   df$cluster <- abbrev(as.character(df$cluster))
 
-  # Re-aggregate: multiple spellings with the same abbreviation get merged
   df <- df %>%
     group_by(cluster, gene, marker_group) %>%
     summarise(avg.exp = mean(avg.exp), pct.exp = mean(pct.exp), .groups = "drop")
@@ -104,11 +95,10 @@ get_marker_dotplot <- function(marker_list, seurat,
 W_IN <- 7.25
 H_IN <- 9.00
 
-all_tissue_plots <- list()   # collect plots for combined S2 figure
-all_tissue_dfs   <- list()   # collect data for global scale computation
+all_tissue_plots <- list()
+all_tissue_dfs   <- list()
 
 save_plot <- function(result, name) {
-  # result is list(plot, df) from get_marker_dotplot
   p  <- result$plot
   df <- result$df
   n_genes <- length(unique(df$gene))
@@ -125,14 +115,12 @@ save_plot <- function(result, name) {
          p_styled, width = W_IN, height = h, limitsize = FALSE)
   message("Saved: ", name, " (", round(W_IN, 1), " x ", round(h, 1), " in)")
 
-  # Store for combined figure (applied after global limits are known)
   all_tissue_plots[[name]] <<- p
   all_tissue_dfs[[name]]   <<- df
   invisible(p_styled)
 }
 
 save_umap <- function(seu, name, column = "CellOntology_Name") {
-  # Remove cells with NA or empty labels before plotting
   keep <- !is.na(seu[[column]][, 1]) & seu[[column]][, 1] != "" &
     seu[[column]][, 1] != "to_delete"
   if (sum(keep) < ncol(seu)) {
@@ -150,9 +138,6 @@ save_umap <- function(seu, name, column = "CellOntology_Name") {
   message("Saved UMAP: ", name)
 }
 
-# ============================================================
-# Adipose (BAT, GAT, MAT, SCAT)
-# ============================================================
 ml_adipose <- list(
   `Endothelial`  = c("Pecam1", "Cdh5"),
   `Macrophage`   = c("Adgre1", "C1qa"),
@@ -163,7 +148,6 @@ ml_adipose <- list(
   `B cell`       = c("Cd79a", "Ms4a1"),
   `NK cell`      = c("Nkg7", "Klrb1c")
 )
-# Load and merge all four adipose depots
 fat_tissues <- lapply(c("BAT", "GAT", "MAT", "SCAT"), function(t) {
   seu <- readRDS(file.path(SEURAT_DIR, t, "AnnotatedObject_cleaned_wAgeGroup.rds"))
   seu$depot <- t
@@ -174,7 +158,6 @@ rm(fat_tissues); gc()
 
 p <- get_marker_dotplot(ml_adipose, seu_fat, title = "Adipose (BAT/GAT/MAT/SCAT)", scale_expr = TRUE)
 save_plot(p, "Adipose_combined")
-# UMAP plotted per depot (merged object has no UMAP)
 for (depot in c("BAT", "GAT", "MAT", "SCAT")) {
   seu_depot <- readRDS(file.path(SEURAT_DIR, depot,
                                  "AnnotatedObject_cleaned_wAgeGroup.rds"))
@@ -183,9 +166,6 @@ for (depot in c("BAT", "GAT", "MAT", "SCAT")) {
 }
 rm(seu_fat); gc()
 
-# ============================================================
-# Blood
-# ============================================================
 ml_blood <- list(
   `B cell`      = c("Cd79a", "Ms4a1"),
   `Erythrocyte` = c("Hba-a1", "Gypa"),
@@ -201,9 +181,6 @@ save_plot(p, "Blood")
 save_umap(seu, "Blood")
 rm(seu); gc()
 
-# ============================================================
-# Bone + Skeletal Stem Cells
-# ============================================================
 ml_bone <- list(
   `B cell`           = c("Cd79a", "Ms4a1"),
   `Erythrocyte`      = c("Hba-a1", "Gypa"),
@@ -227,9 +204,6 @@ p <- get_marker_dotplot(ml_bone, seu, title = "Bone + Skeletal Stem Cells", scal
 save_plot(p, "Bone")
 rm(bone, ssc, seu); gc()
 
-# ============================================================
-# Diaphragm
-# ============================================================
 ml_diaphragm <- list(
   `Endothelial`  = c("Pecam1", "Cdh5"),
   `Fast muscle`  = c("Myh2", "Tpm1"),
@@ -247,9 +221,6 @@ save_plot(p, "Diaphragm")
 save_umap(seu, "Diaphragm")
 rm(seu); gc()
 
-# ============================================================
-# Eye
-# ============================================================
 ml_eye <- list(
   `Endothelial`   = c("Pecam1", "Prox1"),
   `Immune`        = c("Ptprc", "C1qa"),
@@ -268,9 +239,6 @@ save_plot(p, "Eye")
 save_umap(seu, "Eye")
 rm(seu); gc()
 
-# ============================================================
-# Heart (Atria + Ventricles, same markers)
-# ============================================================
 ml_heart <- list(
   `Cardiomyocyte` = c("Tnni3", "Myh7"),
   `Endothelial`   = c("Pecam1", "Cdh5"),
@@ -287,14 +255,11 @@ for (tissue in c("Heart_Atria", "Heart_Ventricles")) {
   rm(seu); gc()
 }
 
-# ============================================================
-# Large Intestine
-# ============================================================
 ml_intestine <- list(
   `B cell`       = c("Cd79a", "Ms4a1"),
   `T cell`       = c("Cd3e", "Trac"),
   `NK cell`      = c("Nkg7", "Klrb1c"),
-  `Enterocyte`   = c("Slc26a3", "Car1"),  # colon-specific; Fabp1 is small intestine
+  `Enterocyte`   = c("Slc26a3", "Car1"),
   `Goblet`       = c("Muc2", "Tff3"),
   `Stem/TA`      = c("Lgr5", "Mki67"),
   `Fibroblast`   = c("Col1a1", "Dcn"),
@@ -308,9 +273,6 @@ save_plot(p, "Large_Intestine")
 save_umap(seu, "Large_Intestine")
 rm(seu); gc()
 
-# ============================================================
-# Limb Muscle
-# ============================================================
 ml_muscle <- list(
   `Endothelial`  = c("Pecam1", "Cdh5"),
   `Fast muscle`  = c("Myh2", "Tpm1"),
@@ -332,9 +294,6 @@ save_plot(p, "Limb_Muscle")
 save_umap(seu, "Limb_Muscle")
 rm(seu); gc()
 
-# ============================================================
-# Lung
-# ============================================================
 ml_lung <- list(
   `AT1`           = c("Ager", "Pdpn"),
   `AT2`           = c("Sftpc", "Sftpb"),
@@ -358,9 +317,6 @@ save_plot(p, "Lung")
 save_umap(seu, "Lung")
 rm(seu); gc()
 
-# ============================================================
-# Liver
-# ============================================================
 ml_liver <- list(
   `Hepatocyte`        = c("Alb"),
   `Endothelial`       = c("Pecam1", "Cdh5"),
@@ -386,9 +342,6 @@ save_plot(p, "Liver")
 save_umap(seu, "Liver")
 rm(seu); gc()
 
-# ============================================================
-# Bone Marrow
-# ============================================================
 ml_marrow <- list(
   `B cell`         = c("Cd79a", "Ms4a1"),
   `T/NK cell`      = c("Cd3e", "Nkg7"),
@@ -405,9 +358,6 @@ save_plot(p, "Marrow")
 save_umap(seu, "Marrow")
 rm(seu); gc()
 
-# ============================================================
-# Myeloid Brain (Forebrain, Hippocampus, Cerebellum)
-# ============================================================
 ml_myeloid_brain <- list(
   `Microglia (homeo.)`    = c("P2ry12", "Tmem119"),
   `Microglia (act./DAM)`  = c("Trem2", "Apoe")
@@ -422,13 +372,10 @@ for (tissue in c("Myeloid_Forebrain", "Myeloid_Hippocampus",
   rm(seu); gc()
 }
 
-# ============================================================
-# Non-myeloid Forebrain
-# ============================================================
 ml_forebrain <- list(
   `Endothelial`      = c("Pecam1", "Cldn5"),
   `Excitatory`       = c("Slc17a7", "Camk2a"),
-  `Choroid plexus`   = c("Ttr", "Folr1"),   # formerly mislabelled inhibitory interneuron
+  `Choroid plexus`   = c("Ttr", "Folr1"),
   `Astrocyte`        = c("Gfap", "Aqp4"),
   `Oligodendrocyte`  = c("Mbp", "Plp1"),
   `OPC`              = c("Pdgfra", "Olig2"),
@@ -442,12 +389,9 @@ save_plot(p, "Non-myeloid_Forebrain")
 save_umap(seu, "Non-myeloid_Forebrain")
 rm(seu); gc()
 
-# ============================================================
-# Non-myeloid Hippocampus
-# ============================================================
 ml_hippocampus <- list(
   `Endothelial`    = c("Pecam1", "Cldn5"),
-  `Excitatory`     = c("Slc17a7", "Camk2a"),  # coarse — CA pyramidal + DG not resolved
+  `Excitatory`     = c("Slc17a7", "Camk2a"),
   `Inhibitory`     = c("Gad1", "Gad2"),
   `Astrocyte`      = c("Gfap", "Aqp4"),
   `Oligodendrocyte`= c("Mbp", "Plp1"),
@@ -462,12 +406,9 @@ save_plot(p, "Non-myeloid_Hippocampus")
 save_umap(seu, "Non-myeloid_Hippocampus")
 rm(seu); gc()
 
-# ============================================================
-# Non-myeloid Cerebellum
-# ============================================================
 ml_cerebellum <- list(
   `Endothelial`    = c("Pecam1", "Cldn5"),
-  `Granule`        = c("Gabra6", "Cbln3"),  # CL ID corrected from granulocyte
+  `Granule`        = c("Gabra6", "Cbln3"),
   `Bergmann`       = c("Gdf10", "Fabp7"),
   `Astrocyte`      = c("Gfap", "Aqp4"),
   `Oligodendrocyte`= c("Mbp", "Plp1"),
@@ -483,9 +424,6 @@ save_plot(p, "Non-myeloid_Cerebellum")
 save_umap(seu, "Non-myeloid_Cerebellum")
 rm(seu); gc()
 
-# ============================================================
-# Pancreas
-# ============================================================
 ml_pancreas <- list(
   `Acinar`       = c("Amy2b", "Cpa1"),
   `Alpha`        = c("Gcg", "Arx"),
@@ -507,26 +445,21 @@ rm(seu); gc()
 
 message("\nAll dot plots saved to: ", normalizePath(OUT_DIR))
 
-# ── Combined single-page figure (S2) with shared scale ────────────────────────
 if (length(all_tissue_dfs) > 0) {
   library(patchwork)
 
-  # Compute global expression limits across all tissues
   all_exp <- do.call(c, lapply(all_tissue_dfs, function(d) d$avg.exp))
   global_exp_lim <- c(
     max(-3, quantile(all_exp, 0.01, na.rm = TRUE)),
     min( 3, quantile(all_exp, 0.99, na.rm = TRUE))
   )
-  # Make symmetric around 0
   global_exp_lim <- c(-max(abs(global_exp_lim)), max(abs(global_exp_lim)))
   message("Global expression limits: ", paste(round(global_exp_lim, 2), collapse = " to "))
 
-  # Sort tissues by gene count descending so rows with most genes come first
   n_genes_per <- sapply(names(all_tissue_dfs), function(nm)
     length(unique(all_tissue_dfs[[nm]]$gene)))
   sorted_names <- names(sort(n_genes_per, decreasing = TRUE))
 
-  # Rebuild plots with shared limits and compact styling for combined figure
   compact_plots <- lapply(sorted_names, function(nm) {
     p <- all_tissue_plots[[nm]]
     p + ggtitle(gsub("_", " ", nm)) +
@@ -543,7 +476,6 @@ if (length(all_tissue_dfs) > 0) {
             plot.margin     = margin(1, 1, 1, 1, "mm"))
   })
 
-  # Per-row heights proportional to max gene count in that row
   ncol_grid  <- 4
   n_panels   <- length(compact_plots)
   n_rows     <- ceiling(n_panels / ncol_grid)

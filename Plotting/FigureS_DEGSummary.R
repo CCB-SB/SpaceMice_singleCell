@@ -4,19 +4,21 @@ library(tidyr)
 library(stringr)
 library(cowplot)
 
-source("Unknown_Rscripts/Plots_theme.R")
+source("Scripts/Functions/Plots_theme.R")
 
 Tissues         <- snakemake@params$tissues
-deg_method      <- snakemake@params$deg_method      # method to validate (e.g. limma-voom)
-ref_method      <- snakemake@params$ref_method       # reference method (wilcox, same as Fig 2C)
+deg_method      <- snakemake@params$deg_method
+ref_method      <- snakemake@params$ref_method
 celltype_column <- snakemake@params$celltype_column
-n_threshold     <- snakemake@params$n_threshold      # recurrence threshold used in Fig 2C (default 40)
+n_threshold     <- snakemake@params$n_threshold
 
 load_degs <- function(method) {
   collected <- NA
   for (tissue in Tissues) {
     f <- paste0("Results/", tissue, "/DEGs/de_", method, "_for_", celltype_column, "_FCandP_filtered.csv")
-    if (!file.exists(f)) next
+    if (!file.exists(f)) {
+        stop("Expected input not found: ", f)
+      }
     d <- read.csv(f)
     if (nrow(d) < 1) next
     d$Tissue <- tissue
@@ -24,8 +26,6 @@ load_degs <- function(method) {
   }
   collected
 }
-
-# ── Step 1: identify the Fig 2C gene set from the reference method ────────────
 
 ref_degs <- load_degs(ref_method)
 if (is.na(ref_degs)[1]) {
@@ -54,8 +54,6 @@ if (length(fig2c_genes) == 0) {
   quit(save = "no", status = 0)
 }
 
-# ── Step 2: load the validation method and subset to Fig 2C genes ─────────────
-
 val_degs <- load_degs(deg_method)
 if (is.na(val_degs)[1]) {
   message("No DEG files found for validation method — writing placeholder")
@@ -82,9 +80,6 @@ if (length(all_rows) == 0) {
   quit(save = "no", status = 0)
 }
 
-# ── Step 3: build ggplot heatmap ─────────────────────────────────────────────
-
-# Aggregate and fill missing combinations with NA
 heatmap_data <- plot_data %>%
   filter(!is.na(gene)) %>%
   group_by(row_label, gene, comparison) %>%
@@ -94,7 +89,6 @@ heatmap_data <- plot_data %>%
            comparison = c("HCvsLAR_4", "HCvsLAR_9"),
            fill = list(avg_log2FC = NA))
 
-# Order genes: regulatory | mt- | Rp
 gene_order <- c(
   sort(fig2c_genes[!grepl("^mt-|^Rp", fig2c_genes)]),
   sort(fig2c_genes[grepl("^mt-",       fig2c_genes)]),
@@ -127,8 +121,6 @@ save_plot(snakemake@output[[1]], plot,
           width  = max(9, n_genes * 0.5 + 4),
           height = max(6, n_rows * 0.25 + 2),
           unit = "cm")
-
-# ── Panel: # DEGs per tissue and avg FC per tissue ────────────────────────────
 
 tissue_summary <- val_filt %>%
   filter(gene %in% fig2c_genes) %>%

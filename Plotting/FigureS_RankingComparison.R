@@ -4,7 +4,8 @@ library(stringr)
 library(tidyr)
 library(cowplot)
 
-source("Unknown_Rscripts/Plots_theme.R")
+source("Scripts/Functions/Plots_theme.R")
+source("Scripts/Functions/correlation.R")
 
 Tissues         <- snakemake@params$tissues
 gene_sets       <- snakemake@params$gene_sets
@@ -13,7 +14,6 @@ deg_method      <- snakemake@params$deg_method
 celltype_column <- snakemake@params$celltype_column
 rank_methods    <- snakemake@params$rank_methods
 
-# Load raw pathway data (with celltype) and summarised data for each ranking method
 pw_raw_all  <- list()
 pw_summ_all <- list()
 
@@ -22,7 +22,9 @@ for (rm in rank_methods) {
   for (tissue in Tissues) {
     f <- paste("Results/", tissue, "/Pathways/pathways_", deg_method, "_for_", celltype_column,
                "_preranked_", rm, "_", gene_sets, "_", direction, ".csv", sep = "")
-    if (!file.exists(f)) next
+    if (!file.exists(f)) {
+        stop("Expected input not found: ", f)
+      }
     pw <- read.csv(f)
     if (nrow(pw) < 1) next
     pw <- pw[pw$fdr.q.val < 0.05,]
@@ -53,8 +55,6 @@ if (length(pw_summ_all) < 2) {
 pw_df   <- bind_rows(pw_summ_all)
 pairs   <- combn(rank_methods, 2, simplify = FALSE)
 
-# ── Panel A: pairwise scatter of mean signed-p across tissues/celltypes ──────
-
 pw_sp <- pw_df %>%
   filter(contrast == "HCvsLAR", as.character(subset_group) %in% c("4", "9")) %>%
   mutate(group_label = ifelse(as.character(subset_group) == "4", "SPY", "SPO"))
@@ -73,9 +73,9 @@ scatter_panels <- lapply(pairs, function(pair) {
 
   label_df <- dtp %>%
     group_by(group_label) %>%
-    summarise(r = round(cor(x, y, method = "spearman", use = "complete.obs"), 2),
+    summarise(r = round(cor(x, y, method = COR_METHOD, use = "complete.obs"), 2),
               .groups = "drop") %>%
-    mutate(label = paste0("r[s] == ", r))
+    mutate(label = paste0(cor_symbol_text(), " == ", r))
 
   ggplot(dtp, aes(x = x, y = y)) +
     geom_point(color = "gray40", size = 0.5, alpha = 0.5) +
@@ -90,9 +90,6 @@ scatter_panels <- lapply(pairs, function(pair) {
 })
 scatter_panels <- Filter(Negate(is.null), scatter_panels)
 
-# ── Panel B: per-celltype Spearman rank correlation distribution ──────────────
-
-# For each celltype × comparison, rank pathways by signed_p under each method
 pw_raw_sp <- bind_rows(lapply(names(pw_raw_all), function(rm) {
   pw_raw_all[[rm]] %>%
     filter(contrast == "HCvsLAR", as.character(subset_group) %in% c("4", "9")) %>%
@@ -105,7 +102,6 @@ pw_raw_sp <- bind_rows(lapply(names(pw_raw_all), function(rm) {
     mutate(rank_method = rm)
 }))
 
-# Compute Spearman r between each pair of methods per celltype × group
 celltype_corr <- bind_rows(lapply(pairs, function(pair) {
   m1 <- pair[1]; m2 <- pair[2]
   pw_pair <- pw_raw_sp %>%
@@ -117,7 +113,7 @@ celltype_corr <- bind_rows(lapply(pairs, function(pair) {
   pw_pair %>%
     group_by(celltype, group_label) %>%
     filter(n() >= 5) %>%
-    summarise(r = tryCatch(cor(x, y, method = "spearman", use = "complete.obs"),
+    summarise(r = tryCatch(cor(x, y, method = COR_METHOD, use = "complete.obs"),
                            error = function(e) NA_real_),
               .groups = "drop") %>%
     filter(!is.na(r)) %>%
@@ -128,12 +124,10 @@ corr_panel <- ggplot(celltype_corr, aes(x = pair, y = r, fill = group_label)) +
   geom_boxplot(outlier.size = 0.5, width = 0.5, position = position_dodge(0.6)) +
   geom_hline(yintercept = 1, linetype = "dashed", color = "gray") +
   scale_fill_manual(values = c("SPY" = "#4575b4", "SPO" = "#d73027")) +
-  xlab("") + ylab("Spearman r (per cell type)") +
+  xlab("") + ylab(sprintf("%s (per cell type)", cor_label_text())) +
   labs(fill = "") +
   theme_mouseonaut() +
   theme(axis.text.x = element_text(size = 6))
-
-# ── Combine and save plot ─────────────────────────────────────────────────────
 
 all_panels <- c(scatter_panels, list(corr_panel))
 combined <- plot_grid(plotlist = all_panels, ncol = 1,
@@ -142,8 +136,6 @@ combined <- plot_grid(plotlist = all_panels, ncol = 1,
 save_plot(snakemake@output[[1]], combined,
           width = 9, height = (length(scatter_panels) + 1.2) * 4.5, unit = "cm")
 
-# ── Save correlation summary table ───────────────────────────────────────────
-# Summary: median Spearman r per ranking-method pair and condition
 corr_summary <- celltype_corr %>%
   group_by(pair, group_label) %>%
   summarise(
@@ -155,15 +147,15 @@ corr_summary <- celltype_corr %>%
   dplyr::rename(
     Ranking_pair    = pair,
     Condition       = group_label,
-    Median_Spearman_r = median_r,
-    Mean_Spearman_r   = mean_r,
+    Median_cor = median_r,
+    Mean_cor   = mean_r,
     N_celltypes       = n_celltypes
   ) %>%
-  mutate(gene_sets = snakemake@params$gene_sets,
+  mutate(Cor_method = cor_label_text(),
+         gene_sets = snakemake@params$gene_sets,
          direction = snakemake@params$direction,
          deg_method = snakemake@params$deg_method)
 
-# Also include the pathway-level pairwise correlation (from pw_wide)
 pw_corr_summary <- bind_rows(lapply(pairs, function(pair) {
   m1 <- pair[1]; m2 <- pair[2]
   dtp <- pw_wide %>%
@@ -173,7 +165,8 @@ pw_corr_summary <- bind_rows(lapply(pairs, function(pair) {
   dtp %>%
     group_by(group_label) %>%
     summarise(
-      Pathway_Spearman_r = round(cor(x, y, method = "spearman", use = "complete.obs"), 3),
+      Pathway_cor = round(cor(x, y, method = COR_METHOD, use = "complete.obs"), 3),
+      Cor_method  = cor_label_text(),
       N_pathways = n(),
       .groups = "drop"
     ) %>%

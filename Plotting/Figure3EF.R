@@ -3,16 +3,35 @@ library(dplyr)
 library(tidyr)
 library(stringr)
 library(cowplot)
-source("Unknown_Rscripts/Plots_theme.R")
+source("Scripts/Functions/Plots_theme.R")
 
 TOP_N      <- 4
-TOP_GROUPS <- c("Endothelial cell", "Glia cell", "Immune Cell")
 
-# ── tissue colors (for panel E: stacked by tissue) ───────────────────────────
+TOP_N_E    <- 3
+
 tissue_colors <- read.csv("data/colors.csv")
 tissue_col_v  <- setNames(tissue_colors$Color, tissue_colors$ID)
 
-# ── cell-cluster overview colors (for panel E group strips) ──────────────────
+tissue_label <- function(x) {
+  x <- str_replace(x, "Non-myeloid", "Nm.")
+  x <- str_replace(x, "Myeloid",     "M.")
+  str_replace_all(x, "_", " ")
+}
+
+compact_legend <- theme(
+  legend.text          = element_text(size = 6),
+  legend.title         = element_text(size = 6),
+  legend.key.size      = unit(1.8, "mm"),
+  legend.key.spacing.y = unit(0.2, "mm"),
+  legend.key.spacing.x = unit(1.2, "mm"),
+  legend.margin        = margin(0, 0, 0, 0),
+  legend.box.spacing   = unit(1, "mm"),
+  legend.position      = "bottom",
+  legend.justification = "left",
+  legend.box.just      = "left",
+  legend.location      = "plot",
+  legend.direction     = "horizontal")
+
 group_colors <- c(
   "Endothelial cell"   = "#fa9fb5",
   "Glia cell"          = "#dd3497",
@@ -20,12 +39,22 @@ group_colors <- c(
   "Stem/Progenitor cell" = "#d0d1e6"
 )
 
-# ──────────────────────────────────────────────────────────────────────────────
-# Panel E: Cell cluster-specific ORA, stacked by tissue
-# ──────────────────────────────────────────────────────────────────────────────
 ora_ccl_up   <- read.csv("Analysis/ORA_cellCluster_up_Space.csv")
 ora_ccl_down <- read.csv("Analysis/ORA_cellCluster_down_Space.csv")
 genes_ccl    <- read.csv("Analysis/Cellcluster_Specific_Space.csv")
+
+term_counts <- bind_rows(ora_ccl_up, ora_ccl_down) %>%
+  count(tissue, name = "n_terms")
+
+TOP_GROUPS <- genes_ccl %>%
+  filter(!is.na(celltype_overview2), !celltype_overview2 %in% c("", "NA")) %>%
+  count(celltype_overview2, name = "n_genes") %>%
+  inner_join(term_counts, by = c("celltype_overview2" = "tissue")) %>%
+  arrange(desc(n_terms), desc(n_genes)) %>%
+  slice_head(n = 3) %>%
+  pull(celltype_overview2)
+message("Panel E cell clusters (by enriched-term count): ",
+        paste(TOP_GROUPS, collapse = ", "))
 
 gene_tissue <- genes_ccl %>%
   select(gene, Tissue, celltype_overview2) %>%
@@ -35,10 +64,10 @@ prep_ccl <- function(ora, dir_label) {
   ora %>%
     filter(tissue %in% TOP_GROUPS) %>%
     group_by(tissue) %>%
-    slice_head(n = TOP_N) %>%
+    slice_head(n = TOP_N_E) %>%
     ungroup() %>%
     mutate(direction  = dir_label,
-           term_short = str_wrap(str_to_title(Description), width = 60),
+           term_short = str_wrap(str_to_title(Description), width = 32),
            gene_list  = str_split(geneID, "/")) %>%
     unnest(gene_list) %>%
     rename(gene = gene_list) %>%
@@ -52,7 +81,6 @@ prep_ccl <- function(ora, dir_label) {
 df_e <- bind_rows(prep_ccl(ora_ccl_up, "UP"),
                   prep_ccl(ora_ccl_down, "DOWN"))
 
-# order terms within each facet
 term_order_e <- df_e %>%
   group_by(tissue, direction, term_short) %>%
   summarise(tot = sum(n), .groups = "drop") %>%
@@ -62,33 +90,25 @@ df_e$term_short <- factor(df_e$term_short, levels = term_order_e)
 
 p_e <- ggplot(df_e, aes(x = n, y = term_short, fill = Tissue)) +
   geom_bar(stat = "identity", width = 0.7) +
-  facet_grid(tissue ~ direction, scales = "free_y", space = "free_y") +
-  scale_fill_manual(values = tissue_col_v, na.value = "grey70", name = "Tissue") +
+  facet_grid(tissue ~ direction, scales = "free_y", space = "free_y",
+             labeller = labeller(tissue = function(x) str_wrap(x, width = 6))) +
+  scale_fill_manual(values = tissue_col_v, na.value = "grey70", name = "Tissue",
+                    labels = tissue_label) +
   theme_mouseonaut() +
   theme(strip.text      = element_text(size = 7, face = "bold"),
         strip.background = element_rect(fill = "grey92", color = NA),
         axis.text.y     = element_text(size = 6, lineheight = 0.85),
         axis.text.x     = element_text(size = 6),
-        axis.title      = element_text(size = 7),
-        legend.text      = element_text(size = 6),
-        legend.title     = element_text(size = 7),
-        legend.key.size  = unit(2.5, "mm"),
-        legend.position      = "bottom",
-        legend.justification = "left",
-        legend.box.just      = "left",
-        legend.direction     = "horizontal") +
-  guides(fill = guide_legend(ncol = 3, title.position = "top")) +
+        axis.title      = element_text(size = 7)) +
+  compact_legend +
+  guides(fill = guide_legend(ncol = 4, title.position = "left")) +
   scale_x_continuous(breaks = function(x) unique(floor(pretty(x)))) +
   xlab("No. genes") + ylab("")
 
-# ──────────────────────────────────────────────────────────────────────────────
-# Panel F: Tissue-specific ORA, stacked by broad cell type
-# ──────────────────────────────────────────────────────────────────────────────
 ora_tis_up   <- read.csv("Analysis/ORA_tissue_up_Space.csv")
 ora_tis_down <- read.csv("Analysis/ORA_tissue_down_Space.csv")
 genes_tis    <- read.csv("Analysis/Tissue_Specific_Space.csv")
 
-# top tissues by gene count
 top_tissues <- genes_tis %>%
   count(Tissue, sort = TRUE) %>%
   slice_head(n = 3) %>%
@@ -105,7 +125,7 @@ prep_tis <- function(ora, dir_label) {
     slice_head(n = TOP_N) %>%
     ungroup() %>%
     mutate(direction  = dir_label,
-           term_short = str_to_title(Description),
+           term_short = str_wrap(str_to_title(Description), width = 28),
            gene_list  = str_split(geneID, "/")) %>%
     unnest(gene_list) %>%
     rename(gene = gene_list) %>%
@@ -150,18 +170,11 @@ p_f <- ggplot(df_f, aes(x = n, y = term_short, fill = ct_group)) +
         strip.background = element_rect(fill = "grey92", color = NA),
         axis.text.y      = element_text(size = 6),
         axis.text.x      = element_text(size = 6),
-        axis.title       = element_text(size = 7),
-        legend.text      = element_text(size = 6),
-        legend.title     = element_text(size = 7),
-        legend.key.size  = unit(2.5, "mm"),
-        legend.position      = "bottom",
-        legend.justification = "left",
-        legend.box.just      = "left",
-        legend.direction     = "horizontal") +
-  guides(fill = guide_legend(ncol = 3, title.position = "top")) +
+        axis.title       = element_text(size = 7)) +
+  compact_legend +
+  guides(fill = guide_legend(ncol = 2, title.position = "left")) +
   scale_x_continuous(breaks = function(x) unique(floor(pretty(x)))) +
   xlab("No. genes") + ylab("")
 
-# ── Save ──────────────────────────────────────────────────────────────────────
 save_plot(snakemake@output[[1]], p_e, width = 10, height = 10, unit = "cm")
 save_plot(snakemake@output[[2]], p_f, width = 8,  height = 10, unit = "cm")

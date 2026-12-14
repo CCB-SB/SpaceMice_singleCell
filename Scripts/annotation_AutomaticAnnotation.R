@@ -1,6 +1,3 @@
-#chooseCRANmirror(graphics=FALSE, ind=39)
-#install.packages("stringi")
-
 suppressMessages(library(Seurat))
 suppressMessages(library(SingleR))
 suppressMessages(library(ggplot2))
@@ -11,7 +8,6 @@ suppressMessages(library(yaml))
 suppressMessages(library(tidyverse))
 suppressMessages(library(future))
 
-#Write the remaining package versions to the PackageVersions_Annotation-File for Reproducability
 packages <- c("Seurat","SingleR", "ggplot2", "GSEABase", "scmap", "SingleCellExperiment", "yaml", "tidyverse", "future")
 lapply(packages, function(x) paste(x, packageVersion(x))) %>% write_lines("PackageVersions_Annotation.txt")
 
@@ -22,16 +18,15 @@ source("Scripts/Functions/DimReductionClustering.R")
 plan("multicore")
 set.seed(42)
 
-# If the method needs a reference dataset: prepare it
 pbmc <- readRDS(snakemake@input[[1]])
 
 config <- yaml.load_file(snakemake@params$config) 
 
-method = snakemake@params$method #"SCMap"
+method = snakemake@params$method
 
 if (method %in% c("SeurIntegration", "SingleR", "SCMap")){
   reference <- readRDS(file=config$automaticAnnotation$reference)
-  reference@assays$RNA@key <- "rna_"  ## Solves problems with the normalization in this Seurat version
+  reference@assays$RNA@key <- "rna_"
   CompleteEmbedding(reference, nDims =config$dimRedAndClust$nDims, npcs=config$dimRedAndClust$npcs, resolution = config$dimRedAndClust$resolution, EllbowPlotsFile = "Plots/Ellbowplot_Reference.png")
 }
 
@@ -53,6 +48,5 @@ p <- DimPlot(pbmc, group.by = c(label))
 ggsave(snakemake@output[[2]], p)
 
 annotation <- data.frame(Cells = Cells(pbmc), Annotation = pbmc[[label]])
-
 
 write.csv(annotation, snakemake@output[[1]])

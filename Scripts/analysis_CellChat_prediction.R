@@ -2,8 +2,6 @@ library(Seurat)
 library(CellChat)
 library(patchwork)
 
-
-
 seu <- readRDS(file=snakemake@input[[1]])
 
 if (is.null(seu)) {
@@ -15,14 +13,12 @@ if (is.null(seu)) {
 DefaultAssay(seu) <- "RNA"
 seu = seu[, !is.na(seu@meta.data$manual_annotation)]
 celltype_col <- snakemake@params$celltypes
-#seu@meta.data$manual_annotation <- factor(seu@meta.data$manual_annotation)
 
-data.input <- GetAssayData(seu, assay = "RNA", slot = "data") # normalized data matrix
+data.input <- GetAssayData(seu, assay = "RNA", slot = "data")
 labels <- seu[[celltype_col]]
 
-meta <- as.data.frame(seu[[celltype_col]]) # create a dataframe of the cell labels
+meta <- as.data.frame(seu[[celltype_col]])
 
-#cellchat <- createCellChat(object=seu, group.by=celltype_col, assay="RNA")
 cellchat <- createCellChat(object = data.input, meta = meta, group.by = celltype_col)
 
 if (snakemake@config[["CellChat"]][["DB"]] == "mouse") {
@@ -44,8 +40,5 @@ cellchat <- filterCommunication(cellchat, min.cells=10)
 cellchat <- computeCommunProbPathway(cellchat)
 cellchat <- aggregateNet(cellchat)
 
-#cellchat <- netAnalysis_computeCentrality(cellchat, slot.name = "netP")
-
 saveRDS(cellchat, file=snakemake@output[[1]])
-
 

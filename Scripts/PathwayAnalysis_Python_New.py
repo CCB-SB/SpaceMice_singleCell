@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 
+import collections
 import os, sys, time
 import pandas as pd
 import numpy as np
@@ -7,14 +8,11 @@ from pathlib import Path
 from typing import Optional
 from concurrent.futures import ProcessPoolExecutor, as_completed
 
-# ---------------- Config ----------------
-
 _ALL_TISSUES = ["BAT","Blood","Bone","Diaphragm","Eye","GAT","Heart_Atria","Heart_Ventricles",
                 "Large_Intestine","Limb_Muscle","Lung","Marrow","MAT","Myeloid_Cerebellum",
                 "Myeloid_Forebrain","Myeloid_Hippocampus","Non-myeloid_Hippocampus",
                 "Non-myeloid_Cerebellum","Non-myeloid_Forebrain","Pancreas","SCAT",
                 "Skeletal_Stem_Cells","Liver"]
-# When called from Snakemake per-tissue, GSEA_TISSUE is set via the shell directive
 Tissues = [os.getenv("GSEA_TISSUE")] if os.getenv("GSEA_TISSUE") else _ALL_TISSUES
 
 MAPPING_CSV = None
@@ -25,26 +23,23 @@ THREADS     = int(os.getenv("GSEA_THREADS",  "2"))
 WORKERS     = int(os.getenv("GSEA_WORKERS",  "8"))
 MIN_SIZE    = int(os.getenv("GSEA_MIN_SIZE", "10"))
 MAX_SIZE    = int(os.getenv("GSEA_MAX_SIZE", "500"))
-RANK_METHOD = os.getenv("GSEA_RANK_METHOD",  "signed_p")  # genetrail | pval | logfc | signed_p
+RANK_METHOD = os.getenv("GSEA_RANK_METHOD",  "signed_p")
 DEG_METHOD  = os.getenv("GSEA_DEG_METHOD",   "wilcox")
 CELLTYPE_COL = os.getenv("GSEA_CELLTYPE_COLUMN", "CellOntology_Name")
-GENE_SETS   = os.getenv("GSEA_GENE_SETS", "go")       # go | msigdb | hallmark
-DIRECTION   = os.getenv("GSEA_DIRECTION", "all")      # all | up | down
+GENE_SETS   = os.getenv("GSEA_GENE_SETS", "go")
+DIRECTION   = os.getenv("GSEA_DIRECTION", "all")
 
 GMT_FILES = {
     "go":       "m5.go.v2026.1.Mm.symbols.gmt",
     "msigdb":   "m2.all.v2026.1.Mm.symbols.gmt",
-    "hallmark": "mh.all.v2026.1.Mm.symbols.gmt",  # download from MSigDB if missing
+    "hallmark": "mh.all.v2026.1.Mm.symbols.gmt",
 }
 
-# ---------------- Imports ----------------
 try:
     import gseapy as gp
 except Exception:
     sys.stderr.write("ERROR: gseapy not found\n")
     raise
-
-# ---------------- Ranking ----------------
 
 def check_rank_distribution(scores):
     unique = np.unique(scores)
@@ -64,7 +59,6 @@ def compute_rank_score(s: pd.DataFrame) -> pd.Series:
     logfc_norm = logfc / (np.std(logfc) + 1e-8)
 
     if RANK_METHOD == "genetrail":
-        # 🔥 closest to your paper
         return (logfc / np.std(logfc)) * (-np.log10(p_val))
 
     elif RANK_METHOD == "pval":
@@ -76,14 +70,27 @@ def compute_rank_score(s: pd.DataFrame) -> pd.Series:
     elif RANK_METHOD == "signed_p":
         return np.sign(logfc) * (-np.log10(p_val))
 
+    elif RANK_METHOD == "stat":
+        if "stat" not in s.columns:
+            raise ValueError(
+                "RANK_METHOD='stat' requires a 'stat' column, which only the "
+                "pseudobulk (limma-voom) DEG tables provide. Re-run the DEG "
+                "step if the tables predate that column.")
+        if s["stat"].isna().all():
+            raise ValueError(
+                "RANK_METHOD='stat': the 'stat' column is all NA. resDS() "
+                "returned no moderated statistic; see the DEG rule's log.")
+        return s["stat"]
+
     else:
         raise ValueError(f"Unknown RANK_METHOD: {RANK_METHOD}")
 
-# ---------------- Core ----------------
-
 def prerank_one(sub: pd.DataFrame, gene_col: str, gene_sets: dict) -> Optional[pd.DataFrame]:
 
-    s = sub.drop_duplicates(gene_col)[[gene_col, "avg_log2FC", "p_val", "p_val_adj"]].copy()
+    cols = [gene_col, "avg_log2FC", "p_val", "p_val_adj"]
+    if "stat" in sub.columns:
+        cols.append("stat")
+    s = sub.drop_duplicates(gene_col)[cols].copy()
     
     s = s.loc[
         (s["p_val"] < 0.99) & (s["avg_log2FC"].abs() > 1e-6)
@@ -92,7 +99,6 @@ def prerank_one(sub: pd.DataFrame, gene_col: str, gene_sets: dict) -> Optional[p
     if len(s) < 10:
         return None
 
-    # compute ranking
     s["rank_score"] = compute_rank_score(s)
     
     rank = s["rank_score"].values
@@ -113,10 +119,8 @@ def prerank_one(sub: pd.DataFrame, gene_col: str, gene_sets: dict) -> Optional[p
     print(s["rank_score"])
     
 
-    # remove inf / NaN
     s = s.replace([np.inf, -np.inf], np.nan).dropna(subset=["rank_score"])
 
-    # sort and trim AFTER ranking
     s = s.sort_values("rank_score", ascending=False)
 
     if TRIM_N > 0 and len(s) > TRIM_N:
@@ -154,7 +158,7 @@ def prerank_one(sub: pd.DataFrame, gene_col: str, gene_sets: dict) -> Optional[p
 
     return res
 
-# ---------------- Worker ----------------
+GroupFailure = collections.namedtuple("GroupFailure", "celltype comparison message")
 
 def process_group(args):
     celltype, comparison, sub, gene_col, gene_sets = args
@@ -168,9 +172,7 @@ def process_group(args):
         return res
     except Exception as e:
         print(f"[ERROR] {celltype} | {comparison}: {e}")
-        return None
-
-# ---------------- Main ----------------
+        return GroupFailure(celltype, comparison, str(e))
 
 def main():
 
@@ -184,7 +186,18 @@ def main():
 
         df = pd.read_csv(infile, low_memory=False)
 
-        df["comparison"] = df["contrast"].astype(str) + "__" + df["subset_group"].astype(str)
+        def _canonical_subset(value):
+            if pd.isna(value) or str(value).strip() == "":
+                return "POOLED"
+            text = str(value).strip()
+            try:
+                number = float(text)
+            except ValueError:
+                return text
+            return str(int(number)) if number.is_integer() else text
+
+        df["comparison"] = (df["contrast"].astype(str) + "__"
+                            + df["subset_group"].map(_canonical_subset))
 
         required = {"gene","avg_log2FC","p_val_adj","p_val","celltype","comparison"}
         if not required.issubset(df.columns):
@@ -201,10 +214,8 @@ def main():
 
         gene_col = "gene"
 
-        # ⚠️ IMPORTANT: do NOT uppercase for mouse
         df[gene_col] = df[gene_col].astype(str)
 
-        # ---------------- Gene sets ----------------
         gmt_file = GMT_FILES.get(GENE_SETS)
         if gmt_file is None:
             raise ValueError(f"Unknown GENE_SETS value: {GENE_SETS}. Choose from: {list(GMT_FILES.keys())}")
@@ -213,7 +224,6 @@ def main():
         print(f"[INFO] Loading gene sets ({GENE_SETS}): {gmt_file}")
         gene_sets = gp.read_gmt(gmt_file)
 
-        # ---------------- Grouping ----------------
         groups = df.groupby(["celltype","comparison"], sort=False)
 
         tasks = [
@@ -223,8 +233,13 @@ def main():
 
         header_written = False
 
+        failures = []
+
         def write(res):
             nonlocal header_written
+            if isinstance(res, GroupFailure):
+                failures.append(res)
+                return
             if res is None or res.empty:
                 return
             res.to_csv(outfile, mode="a" if header_written else "w",
@@ -239,11 +254,31 @@ def main():
                 if i % 10 == 0:
                     print(f"[{i}/{len(tasks)}] done")
 
+        label = (f"{tissue} / rank={RANK_METHOD} / sets={GENE_SETS} "
+                 f"/ dir={DIRECTION}")
+
+        if tasks and len(failures) == len(tasks):
+            for f in failures:
+                print(f"[FATAL]   {f.celltype} | {f.comparison}: {f.message}")
+            sys.exit(f"[FATAL] {label}: all {len(tasks)} groups failed, "
+                     f"refusing to write a 'No results' table. "
+                     f"First error: {failures[0].message}")
+
+        if failures:
+            print(f"[WARN] {label}: {len(failures)}/{len(tasks)} groups failed "
+                  f"and are absent from the output:")
+            for f in failures:
+                print(f"[WARN]   {f.celltype} | {f.comparison}: {f.message}")
+
+        if not tasks:
+            print(f"[WARN] {label}: no celltype x comparison groups to test "
+                  f"(check the DIRECTION filter and the DEG table).")
+
         if not header_written:
             pd.DataFrame({"message":["No results"]}).to_csv(outfile, index=False)
 
-        print(f"[INFO] Done → {outfile}")
-
+        print(f"[INFO] Done → {outfile} "
+              f"({len(tasks) - len(failures)}/{len(tasks)} groups ran)")
 
 if __name__ == "__main__":
     main()

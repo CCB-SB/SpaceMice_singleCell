@@ -5,7 +5,7 @@ library(data.table)
 library(cowplot)
 library(aplot)
 
-source("Unknown_Rscripts/Plots_theme.R")
+source("Scripts/Functions/Plots_theme.R")
 
 colors <- read.csv("data/colors.csv")
 color_v <- colors$Color
@@ -26,8 +26,7 @@ sample_list_meta <- merge(as.data.frame(sample_list_meta), ct_map,
 names(sample_list_meta)[names(sample_list_meta) == "Overview_CellID"] <- "celltype_overview1"
 names(sample_list_meta)[names(sample_list_meta) == "Overview2"]       <- "celltype_overview2"
 
-#DimPlot(space_mice, group.by = "celltype_overview1")
-meta <- sample_list_meta #space_mice@meta.data
+meta <- sample_list_meta
 data_to_plot <- meta %>% group_by(celltype_overview2, tissue) %>% summarise(n = n())
 data_to_plot <- as.data.frame(data_to_plot)
 
@@ -52,9 +51,11 @@ data_to_plot$tissue <- str_replace_all(data_to_plot$tissue, "_", " ")
 order_ti <- str_replace_all(order_ti, "_", " ")
 data_to_plot$tissue <- factor(data_to_plot$tissue, levels = order_ti)
 names(color_v) <- str_replace_all(names(color_v), "_", " ")
-plot <- ggplot(data_to_plot[!is.na(data_to_plot$celltype_overview2),], # & data_to_plot$celltype_overview2 %in% order_ct[1:8]
+plot <- ggplot(data_to_plot[!is.na(data_to_plot$celltype_overview2),],
                aes(x = celltype_overview2, y = tissue, size = n, color = tissue, fill = tissue), alpha = .5)+ 
-  geom_point(shape = 21)+ ylab("")+ xlab("")+theme_mouseonaut()+ theme(axis.text.x = element_text(angle = 45, hjust = 1))+ 
+  geom_point(shape = 21)+ ylab("")+ xlab("")+theme_mouseonaut()+
+  theme(axis.text.x = element_text(angle = 45, hjust = 1),
+        plot.margin = margin(0, 1, 0, 1, "mm"))+
   scale_color_manual(values = color_v)+scale_fill_manual(values = color_v)+ labs(size = "No. of cells")+ guides(color = "none", fill = "none")+ 
   scale_size_continuous(range = c(.1,2.5), breaks = c(100,500, 1000,5000, 10000, 50000))
 
@@ -62,10 +63,11 @@ print(data_to_plot$celltype_overview2)
 colors <- c("#fde0dd","#fcbba1","#fb6a4a","#ece7f2","#d0d1e6","#a6bddb","#74a9cf","#3690c0","#0570b0","#045a8d","#023858","#fa9fb5", "#dd3497","#7a0177","#969696")
 names(colors) <- c("Skeletal muscle","Smooth muscle","Cardiac muscle cell", "Connective tissue cell","Stem/Progenitor cell","Erythrocyte","Platelet","Epithelial cell","Dendritic cell","Plasma cell","Neuron","Endothelial cell","Glia cell","Immune Cell","Others")
 
-bar <- ggplot(data_to_plot[!is.na(data_to_plot$celltype_overview2),], #  & data_to_plot$celltype_overview2 %in% order_ct[1:8]
+bar <- ggplot(data_to_plot[!is.na(data_to_plot$celltype_overview2),],
                aes(x = celltype_overview2, y = 1, fill = celltype_overview2))+ 
   geom_tile()+ ylab("")+ xlab("")+theme_mouseonaut()+ 
-  theme(axis.text = element_blank(), axis.title = element_blank(), axis.ticks = element_blank(), axis.line = element_blank())+ 
+  theme(axis.text = element_blank(), axis.title = element_blank(), axis.ticks = element_blank(), axis.line = element_blank(),
+        plot.margin = margin(0, 1, 0, 1, "mm"))+
   scale_fill_manual(values = colors)+  guides(color = "none", fill = "none")
 
 p <- plot %>% insert_top(bar, height = 0.05)

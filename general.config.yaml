@@ -1,6 +1,30 @@
-Conda: 
+Conda:
   useExistingConda: false
 
 MetaData:
   File: "data/sample_information.csv"
 
+# All machine-specific locations live here so the pipeline can be run from a
+# fresh checkout without editing the rule files. Override without touching this
+# file, e.g.:
+#   snakemake --config data_root=/path/to/seurat_objects
+Paths:
+  # Directory holding the per-tissue Seurat objects written by the
+  # preprocessing/annotation stages
+  # (<data_root>/<Tissue>/AnnotatedObject_cleaned_wAgeGroup.rds).
+  # A list is allowed: the first entry that exists is used, so the same config
+  # works on the server and over the SSHFS/NFS mount. Scripts/Functions/paths.R
+  # resolves the same candidates for the standalone helper scripts.
+  data_root:
+    - "/local/s8frgran/Space_Mice_SingleCell/data/data"
+    - "/home/friederike/Mounts/core4/local/s8frgran/Space_Mice_SingleCell/data/data"
+  # Where the server bundle is written (rules/server.Snakefile). Unlike the
+  # entries above this is an OUTPUT location, so it is a single path and is not
+  # checked for existence -- the rule creates it. Relative to the project root
+  # by default; override with --config server_dir=/path to write it straight to
+  # wherever the browser reads from.
+  server_dir: "ServerFiles"
+  # Directory holding the velocyto loom files used by the RNA velocity rule.
+  loom_dir:
+    - "/local/s8frgran/Space_Mice_SingleCell/Working_Dir/Space_Mice_SingleCell/data"
+    - "/home/friederike/Mounts/core4/local/s8frgran/Space_Mice_SingleCell/Working_Dir/Space_Mice_SingleCell/data"

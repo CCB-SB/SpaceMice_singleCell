@@ -3,7 +3,7 @@ library(data.table)
 library(stringr)
 library(cowplot)
 
-source("Unknown_Rscripts/Plots_theme.R")
+source("Scripts/Functions/Plots_theme.R")
 
 colors <- read.csv("data/colors.csv")
 color_v <- colors$Color
@@ -31,11 +31,35 @@ freq$V2_label <- factor(
   ]
 )
 
-# ── Label data: >22 % cell-type-specific AND <10 genes ──────────────────────────
-x_max   <- ceiling(max(freq$quot, na.rm = TRUE) * 20) / 20
-x_fixed <- x_max + 0.06   # fixed x column where all label text is aligned
+MIN_QUOT     <- 0.15
+MAX_SPECIFIC <- 8
 
-label_data <- freq[freq$quot > 0.22 & freq$N.x < 10, , drop = FALSE]
+MAX_GENES_NAMED <- MAX_SPECIFIC
+MAX_LABELS      <- 15
+
+x_max   <- ceiling(max(freq$quot, na.rm = TRUE) * 20) / 20
+x_fixed <- x_max + 0.06
+
+label_data <- freq[freq$quot > MIN_QUOT &
+                   freq$N.x <= MAX_SPECIFIC, , drop = FALSE]
+message(sprintf("Figure3E: %d of %d cell types selected (quot > %.2f, <= %d specific genes); at most %d labelled",
+                nrow(label_data), nrow(freq), MIN_QUOT, MAX_SPECIFIC,
+                MAX_LABELS))
+
+excluded <- freq[freq$quot > MIN_QUOT & freq$N.x > MAX_SPECIFIC, , drop = FALSE]
+if (nrow(excluded) > 0)
+  message(sprintf("Figure3E: above the %d-gene ceiling, NOT labelled: %s",
+                  MAX_SPECIFIC,
+                  paste(sprintf("%s (%s) %d/%d", excluded$V1, excluded$V2,
+                                excluded$N.x, excluded$N.y), collapse = "; ")))
+
+WEAK_DENOMINATOR <- 20
+weak <- label_data[label_data$N.y < WEAK_DENOMINATOR, , drop = FALSE]
+if (nrow(weak) > 0)
+  message(sprintf("Figure3E: CAPTION -- %d labelled cell type(s) rest on fewer than %d total DEGs: %s",
+                  nrow(weak), WEAK_DENOMINATOR,
+                  paste(sprintf("%s (%s) %d/%d", weak$V1, weak$V2,
+                                weak$N.x, weak$N.y), collapse = "; ")))
 
 segs1 <- segs2 <- segs3 <- label_ct <- label_genes <- NULL
 
@@ -44,55 +68,87 @@ if (nrow(label_data) > 0) {
     sub <- celltype_specific[
       celltype_specific$celltype == label_data$V1[i] &
       celltype_specific$Tissue   == label_data$V2[i], ]
-    paste(sort(sub$gene), collapse = ", ")
+    g <- sort(unique(sub$gene))
+    if (length(g) <= MAX_GENES_NAMED) paste(g, collapse = ", ")
+    else sprintf("%s specific genes", format(length(g), big.mark = ","))
   })
 
-  # Numeric y (factor level index)
+  label_data <- label_data[order(label_data$V2,
+                                 -label_data$quot,
+                                 -label_data$N.y), ]
+  dropped_second <- label_data[duplicated(label_data$V2), , drop = FALSE]
+  label_data     <- label_data[!duplicated(label_data$V2), , drop = FALSE]
+  if (nrow(dropped_second) > 0)
+    message(sprintf("Figure3E: not labelled, second in their tissue: %s",
+                    paste(sprintf("%s (%s) %d/%d", dropped_second$V1,
+                                  dropped_second$V2, dropped_second$N.x,
+                                  dropped_second$N.y), collapse = "; ")))
+
   label_data$y_dot <- as.integer(label_data$V2_label)
 
-  # Keep top 15 overall by specificity, then sort by tissue position
-  label_data <- label_data[order(-label_data$quot), ][seq_len(min(nrow(label_data), 15)), ]
+  label_data <- label_data[order(-label_data$quot), ][seq_len(min(nrow(label_data), MAX_LABELS)), ]
   label_data <- label_data[order(label_data$y_dot, -label_data$quot), ]
 
-  # Spread labels evenly across the full y-range
   n_labels <- nrow(label_data)
   n_levels <- nlevels(freq$V2_label)
   label_data$y_lab <- if (n_labels == 1) label_data$y_dot else
     seq(1, n_levels, length.out = n_labels)
 
-  # x position of the vertical segment = midpoint between dot and label column
-  x_jog <- (label_data$quot + x_fixed) / 2
+  knee_hi <- x_max + 0.03
+  knee_lo <- max(0.35 * x_max, min(label_data$quot, na.rm = TRUE) + 0.04)
+  x_gut   <- if (n_labels == 1) knee_hi else
+    seq(knee_hi, knee_lo, length.out = n_labels)
+  x_gut <- pmax(x_gut, label_data$quot + 0.03)
 
-  # Segment 1: horizontal from dot rightward to its vertical column
   segs1 <- data.frame(
     x = label_data$quot, y = label_data$y_dot,
-    xend = x_jog,        yend = label_data$y_dot
+    xend = x_gut,        yend = label_data$y_dot
   )
-  # Segment 2: vertical at dot's x+jog, from dot y to label y
   segs2 <- data.frame(
-    x = x_jog,           y = label_data$y_dot,
-    xend = x_jog,        yend = label_data$y_lab
-  )
-  # Segment 3: horizontal from vertical to fixed label column
-  segs3 <- data.frame(
-    x = x_jog,           y = label_data$y_lab,
+    x = x_gut,           y = label_data$y_dot,
     xend = x_fixed,      yend = label_data$y_lab
   )
+  segs3 <- NULL
 
-  # Cell type name above, gene list below; both at fixed x column
+  .segments_cross <- function(a, b) {
+    side <- function(px, py, qx, qy, rx, ry)
+      (qx - px) * (ry - py) - (qy - py) * (rx - px)
+    d1 <- side(b$x, b$y, b$xend, b$yend, a$x,    a$y)
+    d2 <- side(b$x, b$y, b$xend, b$yend, a$xend, a$yend)
+    d3 <- side(a$x, a$y, a$xend, a$yend, b$x,    b$y)
+    d4 <- side(a$x, a$y, a$xend, a$yend, b$xend, b$yend)
+    d1 * d2 < 0 && d3 * d4 < 0
+  }
+  leaders  <- rbind(segs1, segs2)
+  n_cross  <- 0
+  if (nrow(leaders) > 1) {
+    for (a in seq_len(nrow(leaders) - 1))
+      for (b in (a + 1):nrow(leaders))
+        if (.segments_cross(leaders[a, ], leaders[b, ])) n_cross <- n_cross + 1
+  }
+  if (n_cross > 0) {
+    message(sprintf(paste("Figure3E: staggered leader lines cross %d times;",
+                          "falling back to a single gutter at x_max."), n_cross))
+    x_gut      <- rep(x_max + 0.01, n_labels)
+    segs1$xend <- x_gut
+    segs2$x    <- x_gut
+  } else {
+    message(sprintf("Figure3E: leader lines turn at %s%% specificity",
+                    paste(round(x_gut * 100), collapse = ", ")))
+  }
+
   label_ct <- data.frame(
-    x     = x_fixed + 0.01,
+    x     = x_fixed + 0.005,
     y     = label_data$y_lab + 0.2,
-    label = as.character(label_data$V1)
+    label = stringr::str_wrap(as.character(label_data$V1), width = 20)
   )
   label_genes <- data.frame(
-    x     = x_fixed + 0.01,
+    x     = x_fixed + 0.005,
     y     = label_data$y_lab - 0.2,
-    label = stringr::str_wrap(label_data$genes_str, width = 25)
+    label = stringr::str_wrap(label_data$genes_str, width = 20)
   )
 }
 
-# ── Plot ────────────────────────────────────────────────────────────────────────
 x_brk <- pretty(c(0, x_max), n = 4)
 x_brk <- x_brk[x_brk <= x_max]
 
@@ -105,7 +161,7 @@ plot <- ggplot(freq, aes(x = quot, y = V2_label)) +
   scale_fill_manual(values = color_v) +
   guides(color = "none", fill = "none") +
   theme(legend.position = "bottom",
-        plot.margin = margin(5, 60, 5, 5, "pt")) +
+        plot.margin = margin(5, 100, 5, 5, "pt")) +
   scale_size_continuous(range = c(.5, 3), breaks = c(0, 100, 200)) +
   labs(size = "No. specific\nDEGs") +
   coord_cartesian(xlim = c(0, x_max), clip = "off")
@@ -118,12 +174,10 @@ if (!is.null(segs1)) {
     geom_segment(data = segs2,
                  aes(x = x, y = y, xend = xend, yend = yend),
                  color = "gray50", linewidth = 0.3, inherit.aes = FALSE) +
-    geom_segment(data = segs3,
-                 aes(x = x, y = y, xend = xend, yend = yend),
-                 color = "gray50", linewidth = 0.3, inherit.aes = FALSE) +
     geom_text(data = label_ct,
               aes(x = x, y = y, label = label),
-              hjust = 0, vjust = 0, size = 7 / .pt, inherit.aes = FALSE) +
+              hjust = 0, vjust = 0, size = 7 / .pt, fontface = "bold",
+              inherit.aes = FALSE) +
     geom_text(data = label_genes,
               aes(x = x, y = y, label = label),
               hjust = 0, vjust = 1, size = 6 / .pt, inherit.aes = FALSE)
@@ -131,4 +185,4 @@ if (!is.null(segs1)) {
 
 gt <- ggplot_gtable(ggplot_build(plot))
 gt$layout$clip[gt$layout$name == "panel"] <- "off"
-save_plot(snakemake@output[[1]], gt, width = 7, height = 10, units = "cm")
+save_plot(snakemake@output[[1]], gt, width = 9, height = 10, units = "cm")

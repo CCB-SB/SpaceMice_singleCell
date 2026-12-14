@@ -5,10 +5,28 @@ channels:
   - bioconda
   - defaults
 
+# scvelo 0.2.5 (Oct 2021) could not be used with an otherwise unpinned
+# environment. Only scvelo and anndata were constrained, so the solver pinned
+# the oldest component and floated everything else to current: scvelo 0.2.5
+# against matplotlib 3.10.9, numpy 2.2.6, pandas 2.2.3, scanpy 1.11.5. The job
+# then died at `import scvelo`, in scvelo/settings.py:
+#
+#   warnings.filterwarnings("ignore", category=cbook.mplDeprecation)
+#   AttributeError: module 'matplotlib.cbook' has no attribute 'mplDeprecation'
+#
+# matplotlib deprecated that alias in 3.4 and removed it in 3.8. scvelo 0.3.0
+# replaced it with mpl.MatplotlibDeprecationWarning; its release notes read
+# "Fix bugs s.t. code runs with latest versions of numpy, pandas, matplotlib".
+#
+# Pinning matplotlib < 3.8 instead would keep scvelo 0.2.5, but matplotlib
+# < 3.9 is not numpy-2 ABI compatible, which forces numpy < 2, which forces
+# scanpy < 1.11 — the same cascade that made this file brittle. No velocity
+# figure has been produced from this pipeline yet, so there is no earlier
+# result to reproduce and nothing is gained by freezing the 2021 stack.
 dependencies:
   - python=3.10
-  - scvelo=0.2.5
-  - anndata>=0.8,<0.10
+  - scvelo>=0.3.3
+  - anndata>=0.9
   - loompy
   - scanpy
   - matplotlib

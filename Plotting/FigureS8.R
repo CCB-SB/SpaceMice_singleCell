@@ -1,6 +1,3 @@
-### Pathway Heatmaps for Aging in Space/Earth (AGE & AGS)
-# Fig 4b and Supp Fig 4
-
 library(ComplexHeatmap)
 library(circlize)
 library(viridis)
@@ -8,31 +5,57 @@ library(dplyr)
 library(stringr)
 library(data.table)
 
-source("Unknown_Rscripts/Plots_theme.R")
+source("Scripts/Functions/Plots_theme.R")
 
-# Module-level category colors and legend — same as S5
-v4_mod <- viridis::viridis(4)
-pw_cat_colors_mod <- c(
-  "Ribosome/Translation" = v4_mod[1],
-  "Immune"               = v4_mod[2],
-  "Membrane/Vesicle"     = v4_mod[3],
-  "Extracellular/Matrix" = v4_mod[4],
-  "Metabolism"           = "grey60",
-  "Other"                = "grey85"
-)
-cat_legend <- Legend(
-  labels    = stringr::str_wrap(names(pw_cat_colors_mod), 12),
-  legend_gp = gpar(fill = pw_cat_colors_mod),
-  title     = "Category",
-  type      = "points",
-  pch       = 21,
-  size      = unit(2, "mm"),
-  labels_gp = gpar(fontsize = 6)
-)
+placeholder <- function(path, msg = "No data available") {
+  save_device_plot(path, function() { plot.new(); title(msg) }, width = 4, height = 3)
+}
 
-CELL_MM     <- 2    # mm per cell
-OVERHEAD_W_IN <- 3.5  # inches: row labels + left annotation + legend + padding
-OVERHEAD_H_IN <- 0.8  # inches: bottom annotation + padding (no rotated column labels)
+source("Scripts/Functions/pathway_clusters.R")
+
+pw_cat_colors_mod <- NULL
+cat_legend        <- NULL
+assign_categories <- NULL
+
+cat_legend_list <- function() {
+  if (is.null(cat_legend) || length(pw_cat_colors_mod) <= 1L) list() else list(cat_legend)
+}
+
+build_category_palette <- function(pooled_rows) {
+  catmap <<- pw_build_category_map(pooled_rows)
+  assign_categories <<- pw_make_assign_categories(catmap)
+  lv <- catmap$levels
+  pw_cat_colors_mod <<- c(
+    setNames(viridis::viridis(max(length(lv), 1))[seq_along(lv)], lv),
+    "Other" = "grey85")
+  cat_legend <<- Legend(
+    labels    = stringr::str_wrap(names(pw_cat_colors_mod), 12),
+    legend_gp = gpar(fill = pw_cat_colors_mod),
+    title     = "Category",
+    type      = "points",
+    pch       = 21,
+    size      = unit(2, "mm"),
+    labels_gp = gpar(fontsize = 6)
+  )
+}
+
+CELL_MM <- 2.6
+
+HEATMAP_FONT_PT <- 6
+
+row_label_width_in <- function(labels, fontsize = HEATMAP_FONT_PT) {
+  if (!length(labels)) return(0)
+  max(nchar(labels)) * 0.55 * fontsize / 72
+}
+
+col_label_depth_in <- function(labels, fontsize = HEATMAP_FONT_PT) {
+  if (!length(labels)) return(0)
+  max(nchar(labels)) * 0.55 * fontsize / 72 * sin(pi / 4)
+}
+
+OVERHEAD_W_BASE_IN <- 1.2
+
+OVERHEAD_H_BASE_IN <- 0.6
 
 df_to_matrix <- function(df, x_col, y_col, data_col){
   data <- sapply(unique(df[[x_col]]), function(x) sapply(unique(df[[y_col]]), function(y) {
@@ -44,35 +67,35 @@ df_to_matrix <- function(df, x_col, y_col, data_col){
   return(data)
 }
 
-ht_dims_in <- function(n_pw, n_ct) {
-  w <- min(max(n_pw * CELL_MM / 25.4 + OVERHEAD_W_IN, 4), 18)
-  h <- min(max(n_ct * CELL_MM / 25.4 + OVERHEAD_H_IN, 3), 18)
+ht_dims_in <- function(n_pw, n_ct,
+                       col_labels = character(0), row_labels = character(0)) {
+  w <- min(max(n_pw * CELL_MM / 25.4 + OVERHEAD_W_BASE_IN +
+                 row_label_width_in(row_labels), 3), 18)
+  h <- min(max(n_ct * CELL_MM / 25.4 + OVERHEAD_H_BASE_IN +
+                 col_label_depth_in(col_labels), 2), 28)
   list(w = w, h = h)
 }
 
 plot_heatmap <- function(dtp, lim = 20){
   df <- df_to_matrix(dtp, "X.Name", "celltypeTissue", "color")
   mat <- t(as.matrix(df))
-  col_thresh <- max(2, ceiling(nrow(mat) * 0.6))
-  mat <- mat[rowSums(mat != 0) > 5, colSums(mat != 0) > col_thresh, drop = FALSE]
+
+  col_min <- min(2L, nrow(mat))
+  mat <- mat[rowSums(mat != 0) > 5, colSums(mat != 0) >= col_min, drop = FALSE]
   if (nrow(mat) < 2 || ncol(mat) < 2) return(NULL)
 
-  # Heatmap(t(mat)): rows = celltypeTissue, cols = pathways
-  n_ct <- ncol(mat)   # cell types  = rows of drawn heatmap
-  n_pw <- nrow(mat)   # pathways    = cols of drawn heatmap
+  n_ct <- ncol(mat)
+  n_pw <- nrow(mat)
 
   a <- color_v[unique(sub('.*~', '', colnames(mat)))]
   ht_col <- colorRamp2(c(-lim, 0, lim), c("#4575b4", "white", "#d73027"))
   colors_tissue <- structure(as.data.frame(a)$a, names = rownames(as.data.frame(a)))
 
-  # Clean pathway labels: remove GO prefix (GOBP_, GOCC_, GOMF_, or Gpbp/space variants)
-  rownames(mat) <- gsub("^GO[A-Z]+_", "", rownames(mat))           # GOBP_, GOCC_, GOMF_
-  rownames(mat) <- gsub("^G[po][a-zA-Z]+[_ ]+", "", rownames(mat)) # Gpbp_, Gocc_, etc.
-  rownames(mat) <- gsub("^GO:[0-9]+\\s*", "", rownames(mat))        # GO:0001234
-  rownames(mat) <- gsub("_", " ", rownames(mat))                    # underscores → spaces
-  # Sentence case: lowercase everything then capitalize first letter
-  rownames(mat) <- paste0(toupper(substr(rownames(mat), 1, 1)),
-                           tolower(substr(rownames(mat), 2, nchar(rownames(mat)))))
+  orig_terms <- rownames(mat)
+
+  rownames(mat) <- pw_clean_term_label(rownames(mat), wrap = NULL)
+  rownames(mat) <- gsub("^G[po][a-zA-Z]+[_ ]+", "", rownames(mat))
+  rownames(mat) <- gsub("^GO:[0-9]+\\s*", "", rownames(mat))
   rownames(mat) <- sub('Nonsense Mediated Decay \\(NMD\\)', 'NMD', rownames(mat))
   rownames(mat) <- sub('Exon Junction Complex \\(EJC\\)', 'EJC', rownames(mat))
   rownames(mat) <- sub("SRP-dependent cotranslational", "SRP-dep. cotransl.", rownames(mat))
@@ -81,21 +104,9 @@ plot_heatmap <- function(dtp, lim = 20){
   rownames(mat) <- sub("GTP hydrolysis and joining of the 60S ribosomal subunit", "GTP hydrolysis & joining of 60S ribosomal subunit", rownames(mat))
   rownames(mat) <- sub("Formation of the ternary complex, and subsequently, the 43S complex", "Formation of ternary complex and 43S complex", rownames(mat))
 
-  v4 <- viridis::viridis(4)
-  pw_cat_colors <- c(
-    "Ribosome/Translation" = v4[1],
-    "Immune"               = v4[2],
-    "Membrane/Vesicle"     = v4[3],
-    "Extracellular/Matrix" = v4[4],
-    "Metabolism"           = "grey60",
-    "Other"                = "grey85"
-  )
-  pw_cat <- rep("Other", nrow(mat))
-  pw_cat[grepl("ribosom|translation|SRP-dep|NMD|EJC|43S|60S|rRNA|eIF|tRNA|ceruloplasmin|ternary complex", rownames(mat), ignore.case = TRUE)] <- "Ribosome/Translation"
-  pw_cat[grepl("extracellular|matrix|collagen|fibronectin|basement", rownames(mat), ignore.case = TRUE)] <- "Extracellular/Matrix"
-  pw_cat[grepl("membrane|vesicle|lysosom|endosom|trafficking|golgi", rownames(mat), ignore.case = TRUE)] <- "Membrane/Vesicle"
-  pw_cat[grepl("immune|cytokine|interleukin|interferon|complement|innate|adaptive", rownames(mat), ignore.case = TRUE)] <- "Immune"
-  pw_cat[grepl("metabol|glycolysis|OXPHOS|mitochondri|TCA|fatty acid|lipid", rownames(mat), ignore.case = TRUE)] <- "Metabolism"
+  pw_cat_colors <- pw_cat_colors_mod
+  pw_cat <- as.character(assign_categories(orig_terms))
+  pw_cat[is.na(pw_cat) | !nzchar(pw_cat)] <- "Other"
 
   circle_fill <- pw_cat_colors[pw_cat]
   column_ha <- HeatmapAnnotation(
@@ -107,7 +118,8 @@ plot_heatmap <- function(dtp, lim = 20){
       pt_size = unit(3, "mm"),
       pt_gp   = gpar(fill = circle_fill, col = circle_fill)
     ),
-    annotation_name_side = "left"
+    annotation_name_side = "left",
+    annotation_name_gp   = gpar(fontsize = 6)
   )
 
   n_uniq_col <- nrow(unique(mat))
@@ -115,15 +127,17 @@ plot_heatmap <- function(dtp, lim = 20){
   col_k <- max(1, min(3, n_uniq_col - 1))
   row_k <- max(1, min(3, n_uniq_row - 1))
 
+  row_labels_drawn <- sub("\n", "", sub('~.*', '', colnames(mat)))
+
   plot <- ComplexHeatmap::Heatmap(
     t(mat), name = "Signed\n-log10(q)",
     row_names_side    = "left",
     col               = ht_col,
     column_names_rot  = 45,
     bottom_annotation = column_ha,
-    show_column_names = FALSE,
-    column_names_gp   = gpar(fontsize = 5),
-    row_names_gp      = gpar(fontsize = 6),
+    show_column_names = TRUE,
+    column_names_gp   = gpar(fontsize = HEATMAP_FONT_PT),
+    row_names_gp      = gpar(fontsize = HEATMAP_FONT_PT),
     row_title_gp      = gpar(fontsize = 7),
     column_title      = rep("", col_k),
     row_title         = rep("", row_k),
@@ -132,9 +146,10 @@ plot_heatmap <- function(dtp, lim = 20){
       col    = list(Tissue = colors_tissue),
       show_legend          = FALSE,
       annotation_name_side = "top",
+      annotation_name_gp   = gpar(fontsize = 6),
       width                = unit(3, "mm")
     ),
-    row_labels        = sub("\n", "", sub('~.*', '', colnames(mat))),
+    row_labels        = row_labels_drawn,
     column_km         = col_k,
     row_km            = row_k,
     show_row_dend     = FALSE,
@@ -146,9 +161,9 @@ plot_heatmap <- function(dtp, lim = 20){
     width  = unit(n_pw * CELL_MM, "mm"),
     height = unit(n_ct * CELL_MM, "mm")
   )
-  list(plot = plot, n_pw = n_pw, n_ct = n_ct)
+  list(plot = plot, n_pw = n_pw, n_ct = n_ct,
+       col_labels = rownames(mat), row_labels = row_labels_drawn)
 }
-
 
 Tissues <- snakemake@params$tissues
 gene_sets <- snakemake@params$gene_sets
@@ -160,7 +175,9 @@ pw_collected <- NA
 
 for (tissue in Tissues){
   f <- paste("Results/", tissue, "/Pathways/pathways_", deg_method, "_for_", celltype_column, "_preranked_", rank_method, "_", gene_sets, "_", direction, ".csv", sep = "")
-  if (!file.exists(f)) next
+  if (!file.exists(f)) {
+    stop("Expected input not found: ", f)
+  }
   pw <- read.csv(f)
   if (nrow(pw) < 1) next
   pw$X.Name        <- pw$term
@@ -174,16 +191,25 @@ for (tissue in Tissues){
 
 if (is.na(pw_collected)[1]) {
   message("No pathway files found for FigureS8 — writing placeholder outputs")
-  for (f in unlist(snakemake@output)) { pdf(f); plot.new(); title("No data available"); dev.off() }
+  for (f in unlist(snakemake@output)) placeholder(f)
   quit(save = "no", status = 0)
 }
 pw_collected <- pw_collected[pw_collected$P.value < 0.05,]
+
+POOLED_LABELS <- c("POOLED", "nan", "")
+pw_pooled_rows <- pw_collected[pw_collected$contrast == "HCvsLAR" &
+                               pw_collected$subset_group %in% POOLED_LABELS, ]
+if (!nrow(pw_pooled_rows)) {
+  warning("No pooled rows available; clustering on the plotted AGE/AGS rows ",
+          "instead. Categories are NOT comparable with Figure 2E.", call. = FALSE)
+  pw_pooled_rows <- pw_collected
+}
+build_category_palette(pw_pooled_rows)
+
 colors_df <- fread("data/colors.csv", strip.white = FALSE)
 color_v <- colors_df$Color
 names(color_v) <- colors_df$ID
 
-# Greedy gene-overlap deduplication: drop a pathway if Jaccard with any already-kept
-# pathway exceeds max_jaccard. Input must be sorted by descending priority.
 remove_redundant <- function(pathway_names, pw_df, name_col = "X.Name", max_jaccard = 0.5) {
   gene_sets <- lapply(pathway_names, function(pw) {
     genes_str <- pw_df$lead_genes[pw_df[[name_col]] == pw]
@@ -204,7 +230,6 @@ remove_redundant <- function(pathway_names, pw_df, name_col = "X.Name", max_jacc
   kept
 }
 
-# Select top pathways by occurrence count per condition (same approach as S5)
 pw_count <- pw_collected %>%
   group_by(X.Name, contrast, subset_group) %>%
   summarise(PW_count = n(), .groups = "drop")
@@ -212,12 +237,16 @@ pw_count <- pw_collected %>%
 pw_count_gr1 <- pw_count[pw_count$contrast == "group_4vsgroup_9" & pw_count$subset_group == "HC",]
 pw_count_gr2 <- pw_count[pw_count$contrast == "group_4vsgroup_9" & pw_count$subset_group == "LAR",]
 
-# Top pathways selected independently per condition, then deduplicated by gene overlap
+MIN_CELLTYPES <- 10
+
 lar_sorted <- pw_count_gr2[order(-pw_count_gr2$PW_count), ]
-top_lar <- remove_redundant(lar_sorted$X.Name[lar_sorted$PW_count > 30], pw_collected, "X.Name")
+top_lar <- remove_redundant(lar_sorted$X.Name[lar_sorted$PW_count > MIN_CELLTYPES], pw_collected, "X.Name")
 
 hc_sorted <- pw_count_gr1[order(-pw_count_gr1$PW_count), ]
-top_hc  <- remove_redundant(hc_sorted$X.Name[hc_sorted$PW_count > 30], pw_collected, "X.Name")
+top_hc  <- remove_redundant(hc_sorted$X.Name[hc_sorted$PW_count > MIN_CELLTYPES], pw_collected, "X.Name")
+
+message(sprintf("Gene sets with PW_count > %d: AGS %d, AGE %d (after dedup)",
+                MIN_CELLTYPES, length(top_lar), length(top_hc)))
 
 make_dtp <- function(subset_group_val, pathway_names) {
   d <- pw_collected[pw_collected$X.Name %in% pathway_names &
@@ -243,22 +272,63 @@ res1 <- plot_heatmap(dtp_lar, shared_lim)
 res2 <- plot_heatmap(dtp_hc,  shared_lim)
 
 if (is.null(res1)) {
-  pdf(snakemake@output[[1]]); plot.new(); title("No data available"); dev.off()
+  placeholder(snakemake@output[[1]])
 } else {
-  d <- ht_dims_in(res1$n_pw, res1$n_ct)
+  d <- ht_dims_in(res1$n_pw, res1$n_ct, res1$col_labels, res1$row_labels)
   draw_ags <- function() {
     draw(res1$plot, padding = unit(c(4, 1, 2, 2), "mm"),
-         annotation_legend_list = list(cat_legend), merge_legend = TRUE)
+         annotation_legend_list = cat_legend_list(), merge_legend = TRUE)
   }
   save_device_plot(snakemake@output[[1]], draw_ags, width = d$w, height = d$h)
 }
 
 if (is.null(res2)) {
-  pdf(snakemake@output[[2]]); plot.new(); title("No data available"); dev.off()
+  placeholder(snakemake@output[[2]])
 } else {
-  d <- ht_dims_in(res2$n_pw, res2$n_ct)
+  d <- ht_dims_in(res2$n_pw, res2$n_ct, res2$col_labels, res2$row_labels)
   save_device_plot(snakemake@output[[2]], function() {
     draw(res2$plot, padding = unit(c(4, 1, 2, 2), "mm"),
-         annotation_legend_list = list(cat_legend), merge_legend = TRUE)
+         annotation_legend_list = cat_legend_list(), merge_legend = TRUE)
   }, width = d$w, height = d$h)
+}
+
+out3 <- snakemake@output[[3]]
+dir.create(dirname(out3), recursive = TRUE, showWarnings = FALSE)
+if (!is.null(res1) && !is.null(res2)) {
+  d1 <- ht_dims_in(res1$n_pw, res1$n_ct, res1$col_labels, res1$row_labels)
+  d2 <- ht_dims_in(res2$n_pw, res2$n_ct, res2$col_labels, res2$row_labels)
+  comb_w <- max(d1$w, d2$w)
+  comb_h <- d1$h + d2$h + 0.4
+  pdf(out3, width = comb_w, height = comb_h)
+  grid::grid.newpage()
+  grid::pushViewport(grid::viewport(
+    layout = grid::grid.layout(nrow = 2, heights = grid::unit(c(d1$h, d2$h + 0.4), "in"))))
+  grid::pushViewport(grid::viewport(layout.pos.row = 1))
+  grid::grid.text("A", x = grid::unit(2, "mm"), y = grid::unit(1, "npc") - grid::unit(2, "mm"),
+                  just = c("left", "top"), gp = grid::gpar(fontsize = 9, fontface = "bold"))
+  ComplexHeatmap::draw(res1$plot, padding = unit(c(4, 1, 2, 2), "mm"),
+                       annotation_legend_list = cat_legend_list(), merge_legend = TRUE, newpage = FALSE)
+  grid::popViewport()
+  grid::pushViewport(grid::viewport(layout.pos.row = 2))
+  grid::grid.text("B", x = grid::unit(2, "mm"), y = grid::unit(1, "npc") - grid::unit(2, "mm"),
+                  just = c("left", "top"), gp = grid::gpar(fontsize = 9, fontface = "bold"))
+  ComplexHeatmap::draw(res2$plot, padding = unit(c(4, 1, 2, 2), "mm"),
+                       annotation_legend_list = cat_legend_list(), merge_legend = TRUE, newpage = FALSE)
+  grid::popViewport()
+  grid::popViewport()
+  dev.off()
+} else if (!is.null(res1)) {
+  d1 <- ht_dims_in(res1$n_pw, res1$n_ct, res1$col_labels, res1$row_labels)
+  pdf(out3, width = d1$w, height = d1$h)
+  ComplexHeatmap::draw(res1$plot, padding = unit(c(4, 1, 2, 2), "mm"),
+                       annotation_legend_list = cat_legend_list(), merge_legend = TRUE)
+  dev.off()
+} else if (!is.null(res2)) {
+  d2 <- ht_dims_in(res2$n_pw, res2$n_ct, res2$col_labels, res2$row_labels)
+  pdf(out3, width = d2$w, height = d2$h)
+  ComplexHeatmap::draw(res2$plot, padding = unit(c(4, 1, 2, 2), "mm"),
+                       annotation_legend_list = cat_legend_list(), merge_legend = TRUE)
+  dev.off()
+} else {
+  pdf(out3); plot.new(); title("No pathway data available"); dev.off()
 }

@@ -1,19 +1,10 @@
-
 library(data.table)
-#library(ggimage)
 library(Seurat)
 library(ggplot2)
 library(dplyr)
 library(viridis)
-source("Unknown_Rscripts/Plots_theme.R")
-#space_mice <- readRDS("/local/s8frgran/Space_Mice_SingleCell/data/data/Complete_Dataset/AnnotatedObject_cleaned_union_new.rds")
+source("Scripts/Functions/Plots_theme.R")
 space_mice <- readRDS(snakemake@input[[1]])
-
-#space_mice <-  ScaleData(space_mice, vars.to.regress = "tissue")
-#space_mice <- RunPCA(space_mice)
-
-#space_mice <- FindNeighbors(space_mice, dims = 1:15)
-#space_mice <- FindClusters(space_mice, resolution = 0.3)
 
 space_mice <- RunUMAP(space_mice, dims = 1:15, n.neighbors = 5, n.epochs = 3000, min.dist =  0.1, spread = 0.1)
 space_mice$age[space_mice$age == 4] <- 3
@@ -39,7 +30,7 @@ plotCirclePlot <- function(data, threshold, cluster) {
     geom_bar(width = 1, stat = "identity", color = "black", alpha = 0.5) +
     coord_polar("y", start = 0)+
     geom_text(data = data[data$prop > threshold,], aes(y = lab.ypos, label = Var1), color = "black")+ 
-    scale_fill_manual(values = c(viridis(10, direction = -1), viridis(30, direction = -1)))+#discrete=TRUE, direction = 1, alpha = 0.8) + #grey(start = 0.2, end = 0.8) +
+    scale_fill_manual(values = c(viridis(10, direction = -1), viridis(30, direction = -1)))+
     theme_void()+ theme(legend.position ="none", plot.title = element_blank())
   return(plot)
 }

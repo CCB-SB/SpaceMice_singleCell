@@ -1,32 +1,21 @@
-# ============================================================
-# FindAllMarkers per tissue → combined supplementary table
-# ============================================================
-
 library(Seurat)
 
 SEURAT_DIR <- "../../data/data/"
 OUT_FILE   <- "Analysis/supplementary_findallmarkers.csv"
 
-# ============================================================
-# Settings
-# ============================================================
 LABEL_COL      <- "CellOntology_Name"
 MIN_PCT        <- 0.1
 LOGFC_THRESH   <- 0.25
 TEST_USE       <- "wilcox"
 
-# Cell types to exclude from marker testing (QC clusters)
 EXCLUDE_LABELS <- c("to_delete", "Mixed Cluster", "Low Quality",
                     "Endothelial Stromal Doublet", "Low Quality Endothelial cell",
                     "mixed populations", "stressed cells", NA)
 
-# ============================================================
-# Tissue list — bone and skeletal stem cells merged
-# ============================================================
 tissues <- list(
   Adipose                  = c("BAT", "GAT", "MAT", "SCAT"),
   Blood                    = "Blood",
-  Bone_SkeletalStemCells   = c("Bone", "Skeletal_Stem_Cells"),  # merged
+  Bone_SkeletalStemCells   = c("Bone", "Skeletal_Stem_Cells"),
   Diaphragm                = "Diaphragm",
   Eye                      = "Eye",
   Heart_Atria              = "Heart_Atria",
@@ -45,12 +34,8 @@ tissues <- list(
   Pancreas                 = "Pancreas"
 )
 
-# ============================================================
-# Run FindAllMarkers per tissue
-# ============================================================
 run_fam <- function(tissue_label, tissue_dirs) {
   
-  # Load — merge if multiple dirs
   if (length(tissue_dirs) > 1) {
     objs <- lapply(tissue_dirs, function(d) {
       readRDS(file.path(SEURAT_DIR, d, "AnnotatedObject_cleaned_wAgeGroup.rds"))
@@ -62,8 +47,6 @@ run_fam <- function(tissue_label, tissue_dirs) {
                              "AnnotatedObject_cleaned_wAgeGroup.rds"))
   }
   
-  # Migrate v4 → v5 Assay format
-  # Drop integrated assay — not needed for FindAllMarkers and causes v4/v5 conflicts
   if ("integrated" %in% Assays(seu)) {
     DefaultAssay(seu) <- "RNA"
     seu[["integrated"]] <- NULL
@@ -71,14 +54,11 @@ run_fam <- function(tissue_label, tissue_dirs) {
   seu <- UpdateSeuratObject(seu)
   DefaultAssay(seu) <- "RNA"
   
-  # Set identity
   Idents(seu) <- LABEL_COL
   
-  # Remove QC/excluded clusters
   keep <- !Idents(seu) %in% EXCLUDE_LABELS & !is.na(Idents(seu))
   seu  <- subset(seu, cells = colnames(seu)[keep])
   
-  # Need at least 2 clusters and 3 cells per cluster
   tab <- table(Idents(seu))
   valid <- names(tab)[tab >= 3]
   if (length(valid) < 2) {
@@ -122,9 +102,6 @@ run_fam <- function(tissue_label, tissue_dirs) {
   rm(seu); gc()
 }
 
-# ============================================================
-# Run all tissues
-# ============================================================
 message("=== Running FindAllMarkers ===")
 
 all_markers <- list()
@@ -138,14 +115,10 @@ for (tissue_label in names(tissues)) {
   gc()
 }
 
-# ============================================================
-# Combine and save
-# ============================================================
 message("\n=== Saving results ===")
 
 combined <- do.call(rbind, all_markers)
 
-# Rename columns
 combined <- combined[, c("tissue", "cluster", "gene", "avg_log2FC",
                          "pct.1", "pct.2", "p_val", "p_val_adj")]
 colnames(combined) <- c("Tissue", "Cell_type", "Gene", "Avg_log2FC",

@@ -4,7 +4,7 @@ library(lsa)
 library(data.table)
 library(stringr)
 
-source("Unknown_Rscripts/Plots_theme.R")
+source("Scripts/Functions/Plots_theme.R")
 
 Tissues         <- snakemake@params$tissues
 deg_method      <- snakemake@params$deg_method
@@ -12,11 +12,19 @@ celltype_column <- snakemake@params$celltype_column
 
 celltype_overview <- read.csv("data/Celltypes_Tissues.csv")
 
-# Load all DEGs — both AGE (HC) and AGS (LAR) aging comparisons
+write.csv(data.frame(celltype = character(0), ct = character(0),
+                     tissue = character(0), overview1 = character(0),
+                     overview2 = character(0), cell_sim = numeric(0),
+                     tissue_sim = numeric(0), specificity_score = numeric(0),
+                     max_specificity = numeric(0)),
+          snakemake@output$table[[1]], row.names = FALSE)
+
 degs_collected <- NULL
 for (tissue in Tissues) {
   f <- paste0("Results/", tissue, "/DEGs/de_", deg_method, "_for_", celltype_column, ".csv")
-  if (!file.exists(f)) next
+  if (!file.exists(f)) {
+    stop("Expected input not found: ", f)
+  }
   degs <- read.csv(f)
   if (nrow(degs) == 0) next
   degs$Tissue <- tissue
@@ -25,17 +33,16 @@ for (tissue in Tissues) {
 
 if (is.null(degs_collected) || nrow(degs_collected) == 0) {
   message("No DEG files found for Figure4G — writing placeholder")
-  pdf(snakemake@output[[1]]); plot.new(); title("No data available"); dev.off()
+  pdf(snakemake@output$plot[[1]]); plot.new(); title("No data available"); dev.off()
   quit(save = "no", status = 0)
 }
 
-# Use AGS only (group_4vsgroup_9, LAR)
 degs_collected <- degs_collected[degs_collected$contrast == "group_4vsgroup_9" &
                                    degs_collected$subset_group == "LAR", ]
 
 if (nrow(degs_collected) == 0) {
   message("No group_4vsgroup_9 LAR data — writing placeholder")
-  pdf(snakemake@output[[1]]); plot.new(); title("No AGS data available"); dev.off()
+  pdf(snakemake@output$plot[[1]]); plot.new(); title("No AGS data available"); dev.off()
   quit(save = "no", status = 0)
 }
 
@@ -52,13 +59,11 @@ degs_collected$celltype_overview2 <- unlist(sapply(
     celltype_overview$tissue            == degs_collected$Tissue[x]][1]
 ))
 
-# Collapse CD4+/CD8+ T cell subtypes into "T cell" for grouping
 degs_collected$celltype_overview1 <- ifelse(
   degs_collected$celltype_overview1 %in% c("CD4+ T cell", "CD8+ T cell", "CD8+ T cell/NK cell"),
   "T cell",
   degs_collected$celltype_overview1
 )
-# Skeletal muscle satellite cell maps to OV1='Stem cell' in some tissues but OV2='Muscle cell'
 degs_collected$celltype_overview1 <- ifelse(
   degs_collected$celltype_overview1 == "Stem cell" & degs_collected$celltype_overview2 == "Muscle cell",
   "Muscle cell",
@@ -67,7 +72,6 @@ degs_collected$celltype_overview1 <- ifelse(
 
 degs_collected$Celltype_tissue <- paste(degs_collected$celltype, degs_collected$Tissue, sep = "~")
 
-# Build gene-rank matrix from all aging DEGs
 degs_matrix <- NULL
 for (ct in unique(degs_collected$Celltype_tissue)) {
   sub <- degs_collected[degs_collected$Celltype_tissue == ct,
@@ -89,7 +93,7 @@ degs_matrix <- as.matrix(degs_matrix[, -1])
 
 if (ncol(degs_matrix) < 2) {
   message("Too few clusters for similarity — writing placeholder")
-  pdf(snakemake@output[[1]]); plot.new(); title("Insufficient data"); dev.off()
+  pdf(snakemake@output$plot[[1]]); plot.new(); title("Insufficient data"); dev.off()
   quit(save = "no", status = 0)
 }
 
@@ -105,11 +109,6 @@ cell_info <- data.frame(
   stringsAsFactors = FALSE
 )
 
-# Compute specificity score per cluster (methods eq. 2-5)
-# similar(a,b) = 1 if cosine > 0.6, else 0  (eq. 2)
-# CellSim  = mean(similar) to same overview1 group in other tissues   (eq. 3)
-# TissueSim = mean(similar) to other overview1 groups in same tissue  (eq. 4)
-# score = +CellSim if CellSim > TissueSim; -TissueSim if CellSim < TissueSim; 0 else (eq. 5)
 similar_mat <- (similarity > 0.6) * 1
 diag(similar_mat) <- NA
 
@@ -168,18 +167,16 @@ print(agg[order(agg$cell_sim - agg$tissue_sim), ])
 
 if (nrow(spec_df) == 0) {
   message("No specificity scores computed — writing placeholder")
-  pdf(snakemake@output[[1]]); plot.new(); title("No specificity data available"); dev.off()
+  pdf(snakemake@output$plot[[1]]); plot.new(); title("No specificity data available"); dev.off()
   quit(save = "no", status = 0)
 }
 
-# Cell types shown in original figure
 KEEP_OVERVIEW1 <- c("T cell", "NK cell", "Macrophage", "Microglial cell",
                     "Endothelial cell", "Pericyte", "Pericyte/Stromal cell",
                     "Fibroblast", "Progenitor/Stem cell", "Stem cell",
                     "Epithelial cell", "Schwann cell", "Oligodendrocyte",
                     "Muscle cell", "Neuron")
 
-# Keep individual clusters per overview1 × tissue (overlaid), larger dots drawn first (behind)
 plot_df <- spec_df %>%
   filter(overview1 %in% KEEP_OVERVIEW1) %>%
   arrange(desc(max_specificity))
@@ -227,6 +224,8 @@ plot <- ggplot(plot_df, aes(x = tissue, y = overview1,
     axis.text.x      = element_text(angle = 45, hjust = 1, size = 6),
     axis.text.y      = element_text(size = 6),
     strip.text       = element_blank(),
+    strip.text.x     = element_blank(),
+    strip.text.y     = element_blank(),
     strip.background = element_blank(),
     legend.text      = element_text(size = 6),
     legend.title     = element_text(size = 7),
@@ -234,4 +233,6 @@ plot <- ggplot(plot_df, aes(x = tissue, y = overview1,
     legend.position  = "right"
   )
 
-save_plot(snakemake@output[[1]], plot, width = 10, height = 6, units = "cm")
+save_plot(snakemake@output$plot[[1]], plot, width = 10, height = 6, units = "cm")
+
+write.csv(spec_df, snakemake@output$table[[1]], row.names = FALSE)

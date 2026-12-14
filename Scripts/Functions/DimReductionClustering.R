@@ -1,5 +1,3 @@
-
-# Perform Normalization, Feature Selection and Scaling either with the separate Seurat methods or with the SCTransfrom function
 NormalizationAndScaling <- function(pbmc, norm = "Default"){
   if(norm == "Default") {
     if (DefaultAssay(pbmc) == "RNA") pbmc <- NormalizeData(pbmc)
@@ -10,7 +8,6 @@ NormalizationAndScaling <- function(pbmc, norm = "Default"){
   }
 }
 
-# Calculate an Embedding and clustering with harmony as batch-correction-method
 CompleteEmbeddingHarmony <- function(pbmc, BatchFactors, nDims =30, npcs=100, resolution = 0.8, EllbowPlotsFile = "Plots/Ellbowplot.png", norm = "Default"){
   pbmc <- NormalizationAndScaling(pbmc, norm)
   pbmc <- RunPCA(pbmc,npcs=npcs)
@@ -25,7 +22,6 @@ CompleteEmbeddingHarmony <- function(pbmc, BatchFactors, nDims =30, npcs=100, re
   return(pbmc)
 }
 
-# Calculate an Embedding and clustering when NOT using harmony as batch-correction-method
 CompleteEmbedding <- function(pbmc, nDims =30, npcs=100, resolution = 0.8, EllbowPlotsFile = "Plots/Ellbowplot.png", norm = "Default"){
   pbmc <- NormalizationAndScaling(pbmc, norm)
   pbmc <- RunPCA(pbmc,npcs=npcs)

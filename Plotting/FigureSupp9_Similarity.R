@@ -11,10 +11,10 @@ library(ggraph)
 library(igraph)
 library(data.table)
 
-source("Unknown_Rscripts/Plots_theme.R")
+source("Scripts/Functions/Plots_theme.R")
 
-W_CM <- 7.25 * 2.54   # 18.4 cm
-H_CM <- 9.00 * 2.54   # 22.9 cm
+W_CM <- 7.25 * 2.54
+H_CM <- 9.00 * 2.54
 
 colors <- fread("data/colors.csv", strip.white = FALSE)
 color_v <- colors$Color
@@ -28,11 +28,12 @@ dir.create(snakemake@output[[3]], showWarnings = FALSE, recursive = TRUE)
 
 celltype_overview <- read.csv("data/Celltypes_Tissues.csv")
 
-# Load DEGs (SPY comparison: HC vs LAR in 3-month mice)
 degs_collected <- NULL
 for (tissue in Tissues) {
   f <- paste0("Results/", tissue, "/DEGs/de_", deg_method, "_for_", celltype_column, ".csv")
-  if (!file.exists(f)) next
+  if (!file.exists(f)) {
+    stop("Expected input not found: ", f)
+  }
   degs <- read.csv(f)
   if (nrow(degs) == 0) next
   degs$Tissue <- tissue
@@ -56,7 +57,6 @@ degs_collected$celltype_overview2 <- unlist(sapply(
 
 degs_collected$Celltype_tissue <- paste(degs_collected$celltype, degs_collected$Tissue, sep = "~")
 
-# Build gene-rank matrix (genes x celltype~tissue)
 degs_matrix <- NULL
 for (celltype in unique(degs_collected$Celltype_tissue)) {
   sub <- degs_collected[degs_collected$Celltype_tissue == celltype,
@@ -77,7 +77,6 @@ for (celltype in unique(degs_collected$Celltype_tissue)) {
 degs_matrix[is.na(degs_matrix)] <- 0
 degs_matrix <- as.matrix(degs_matrix[, -1])
 
-# Cosine similarity between celltype~tissue columns
 similarity <- cosine(degs_matrix)
 similarity_without_diag <- similarity
 similarity_without_diag[similarity_without_diag == 1] <- 0
@@ -94,7 +93,6 @@ cell_information <- data.frame(
   overview2 = sapply(rownames(similarity), function(ct) degs_collected$celltype_overview2[degs_collected$Celltype_tissue == ct][1])
 )
 
-# Circular graph helper
 plot_similarity_plot <- function(similarity_subset, low_limit_sim = 0.5, forTissues = TRUE, title = "") {
   similarity_subset[similarity_subset < low_limit_sim] <- 0
   if (forTissues) {
@@ -107,7 +105,6 @@ plot_similarity_plot <- function(similarity_subset, low_limit_sim = 0.5, forTiss
   graph <- igraph::graph_from_adjacency_matrix(similarity_subset, weighted = TRUE,
                                                mode = "undirected", diag = FALSE)
 
-  # Build a complete color vector — fall back to gray for any levels not in color_v
   node_names  <- igraph::V(graph)$name
   node_colors <- color_v[node_names]
   node_colors[is.na(node_colors)] <- "gray70"
@@ -128,10 +125,11 @@ plot_similarity_plot <- function(similarity_subset, low_limit_sim = 0.5, forTiss
     scale_edge_width(range = c(0.5, 2.5), guide = "none") +
     scale_edge_alpha(guide  = "none") +
     scale_fill_manual(values = node_colors, guide = "none") +
-    coord_fixed(xlim = c(-1.4, 1.4), ylim = c(-1.4, 1.4))
+    coord_fixed(xlim = c(-1.4, 1.4), ylim = c(-1.4, 1.4)) +
+    ggtitle(title) +
+    theme(plot.title = element_text(size = 7, hjust = 0.5))
 }
 
-# Supp 9: circular graphs for selected tissues (high average intra-tissue similarity)
 tissues_to_include <- c("BAT", "Diaphragm", "Mammary", "SCAT")
 tissues_to_include <- tissues_to_include[tissues_to_include %in% unique(cell_information$tissue)]
 
@@ -153,7 +151,6 @@ if (length(tissue_plots) >= 1) {
             width = 9, height = 9, units = "cm")
 }
 
-# Supp 9: circular graphs for selected cell type groups
 message("Available overview1 groups after filter:")
 print(sort(table(cell_information$overview1), decreasing = TRUE))
 message("T cell entries after global filter: ",
@@ -178,7 +175,6 @@ get_celltype_plot <- function(ct) {
   plot_similarity_plot(sub, low_limit_sim = 0.3, forTissues = FALSE, title = ct)
 }
 
-# S14c: single circular plot — use the first available cell type (priority: T cell)
 ct_plot_single <- NULL
 for (ct in celltypes_to_include) {
   ct_plot_single <- get_celltype_plot(ct)
@@ -192,10 +188,8 @@ if (!is.null(ct_plot_single)) {
             width = 9, height = 9, units = "cm")
 }
 
-# ── Panel A: full similarity heatmap (all clusters) ───────────────────────────
 col_fun <- colorRamp2(c(0, 0.5, 1), c("blue", "white", "red"))
 
-# Tissue colors from color_v; cell-type colors from a qualitative palette
 tis_colors <- color_v[unique(cell_information$tissue[!is.na(cell_information$tissue)])]
 tis_colors[is.na(tis_colors)] <- "gray70"
 
@@ -221,27 +215,25 @@ col_ha <- HeatmapAnnotation(
 )
 sim_clean <- similarity
 diag(sim_clean) <- NA
+ht_full <- Heatmap(sim_clean, col = col_fun, name = "Cosine\nsimilarity",
+                   show_row_names = FALSE, show_column_names = FALSE,
+                   bottom_annotation = col_ha,
+                   left_annotation  = row_ha,
+                   cluster_rows = TRUE, cluster_columns = TRUE,
+                   row_names_gp    = gpar(fontsize = 8),
+                   column_names_gp = gpar(fontsize = 8),
+                   row_title_gp    = gpar(fontsize = 8),
+                   column_title_gp = gpar(fontsize = 0),
+                   column_title    = "",
+                   row_title       = "",
+                   heatmap_legend_param = list(
+                     title_gp  = gpar(fontsize = 8),
+                     labels_gp = gpar(fontsize = 8)))
 save_device_plot(snakemake@output[[4]], function() {
-  draw(Heatmap(sim_clean, col = col_fun, name = "Cosine\nsimilarity",
-               show_row_names = FALSE, show_column_names = FALSE,
-               bottom_annotation = col_ha,
-               left_annotation  = row_ha,
-               cluster_rows = TRUE, cluster_columns = TRUE,
-               row_names_gp    = gpar(fontsize = 8),
-               column_names_gp = gpar(fontsize = 8),
-               row_title_gp    = gpar(fontsize = 8),
-               column_title_gp = gpar(fontsize = 0),
-               column_title    = "",
-               row_title       = "",
-               heatmap_legend_param = list(
-                 title_gp  = gpar(fontsize = 8),
-                 labels_gp = gpar(fontsize = 8))),
-       merge_legend = TRUE)
+  draw(ht_full, merge_legend = TRUE)
 }, width = 7.25 * 0.65, height = 7.25 * 0.65 * 0.8)
 
-# ── Panel B: within-cell-type vs within-tissue vs across boxplot ───────────────
 n <- nrow(similarity)
-# Build flat list of data frames (one per valid pair)
 pairs_raw <- vector("list", n * (n - 1) / 2)
 k <- 0L
 for (i in seq_len(n - 1)) {
@@ -250,7 +242,7 @@ for (i in seq_len(n - 1)) {
                    cell_information$ct[i] == cell_information$ct[j]
     same_tissue <- !is.na(cell_information$tissue[i]) && !is.na(cell_information$tissue[j]) &&
                    cell_information$tissue[i] == cell_information$tissue[j]
-    if (same_ct && same_tissue) next   # same cluster → skip
+    if (same_ct && same_tissue) next
     grp <- if (same_ct)     "Same cell type\n(different tissue)"
            else if (same_tissue) "Same tissue\n(different cell type)"
            else                  "Different cell type\n& tissue"
@@ -292,9 +284,6 @@ if (!is.null(pairs_df) && nrow(pairs_df) > 0) {
             width = W_CM * 0.35, height = H_CM / 2, units = "cm")
 }
 
-# Heatmaps per cell type group
-
-
 for (ct in unique(cell_information$overview1)[!is.na(unique(cell_information$overview1))]) {
   sub <- similarity[!is.na(cell_information$overview1) & cell_information$overview1 == ct,
                     !is.na(cell_information$overview1) & cell_information$overview1 == ct]
@@ -305,7 +294,6 @@ for (ct in unique(cell_information$overview1)[!is.na(unique(cell_information$ove
   dev.off()
 }
 
-# Heatmaps per tissue
 for (tissue in unique(cell_information$tissue)[!is.na(unique(cell_information$tissue))]) {
   sub <- similarity[!is.na(cell_information$tissue) & cell_information$tissue == tissue,
                     !is.na(cell_information$tissue) & cell_information$tissue == tissue]
@@ -314,3 +302,33 @@ for (tissue in unique(cell_information$tissue)[!is.na(unique(cell_information$ti
   print(Heatmap(sub, col = col_fun))
   dev.off()
 }
+
+out6 <- snakemake@output[[6]]
+dir.create(dirname(out6), recursive = TRUE, showWarnings = FALSE)
+W_S15 <- 7.25
+H_S15 <- 7.25 * 0.65 * 0.8
+pdf(out6, width = W_S15, height = H_S15)
+grid::grid.newpage()
+grid::pushViewport(grid::viewport(layout = grid::grid.layout(
+  nrow = 2, ncol = 2,
+  widths  = grid::unit(c(0.65, 0.35), "npc"),
+  heights = grid::unit(c(0.55, 0.45), "npc"))))
+grid::pushViewport(grid::viewport(layout.pos.row = 1:2, layout.pos.col = 1))
+grid::grid.text("A", x = grid::unit(2, "mm"), y = grid::unit(1, "npc") - grid::unit(2, "mm"),
+                just = c("left", "top"), gp = grid::gpar(fontsize = 9, fontface = "bold"))
+ComplexHeatmap::draw(ht_full, merge_legend = TRUE, newpage = FALSE)
+grid::popViewport()
+grid::pushViewport(grid::viewport(layout.pos.row = 1, layout.pos.col = 2))
+grid::grid.text("B", x = grid::unit(1, "mm"), y = grid::unit(1, "npc") - grid::unit(1, "mm"),
+                just = c("left", "top"), gp = grid::gpar(fontsize = 9, fontface = "bold"))
+if (exists("p_box") && !is.null(p_box))
+  grid::grid.draw(ggplot2::ggplotGrob(p_box))
+grid::popViewport()
+grid::pushViewport(grid::viewport(layout.pos.row = 2, layout.pos.col = 2))
+grid::grid.text("C", x = grid::unit(1, "mm"), y = grid::unit(1, "npc") - grid::unit(1, "mm"),
+                just = c("left", "top"), gp = grid::gpar(fontsize = 9, fontface = "bold"))
+if (!is.null(ct_plot_single))
+  grid::grid.draw(ggplot2::ggplotGrob(ct_plot_single))
+grid::popViewport()
+grid::popViewport()
+dev.off()

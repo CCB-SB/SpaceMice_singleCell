@@ -7,8 +7,6 @@ library(cowplot)
 
 Tissues <-  c("Aorta", "BAT", "Blood", "Bone", "Diaphragm","Eye", "GAT", "Heart_Atria", "Heart_Ventricles", "Large_Intestine", "Limb_Muscle", "Liver", "Lung" , "Kidney", "Mammary","Marrow", "MAT","Myeloid_Cerebellum", "Myeloid_Forebrain", "Myeloid_Hippocampus", "Non-myeloid_Hippocampus", "Non-myeloid_Cerebellum", "Non-myeloid_Forebrain", "Pancreas", "SCAT", "Skeletal_Stem_Cells", "Spleen", "Thymus", "Skeletal_Stem_Cells")
 celltype_overview <- read.csv("data/Celltypes_Tissues.csv")
-###############################################################################
-##################### Get the tissue/ cell type specific signal ###############
 degs_unfiltered <- NA
 for (tissue in Tissues){
   degs <- read.csv(paste("Results/", tissue, "/DEGs/de_wilcox_for_CellOntology_Name.csv", sep = ""))
@@ -38,21 +36,15 @@ degs_overlap <- degs_overlap[degs_overlap$category.x != degs_overlap$category.y,
 
 write.csv(degs_overlap, "Analysis/Age_Specific.csv")
 
-####### Cell type specific #####################################################
 freq <- as.data.frame(table(degs_overlap$gene))
 freq <- freq[freq$Freq ==1,]
 
 degs_celltype <- degs_overlap[degs_overlap$gene %in% freq$Var1,]
 write.csv(degs_celltype, "Analysis/Celltype_Specific_Age.csv")
 
-
-####### Cell group specific ####################################################
-
-# Filter out cell-type specific genes
 freq <- as.data.frame(table(degs_overlap$gene))
 degs_overlap_sup <- degs_overlap[degs_overlap$gene %in% freq$Var1[freq$Freq > 1],]
 
-# Get genes that only occure in one cell cluster
 l <- lapply(unique(degs_overlap_sup$celltype_overview2), function(ct){
   unique(degs_overlap_sup$gene[degs_overlap_sup$celltype_overview2 == ct])
 })
@@ -62,7 +54,6 @@ freq <- as.data.frame(table(unlist((l))))
 freq <- freq[freq$Freq ==1,]
 degs_overlap_sup <- degs_overlap_sup[degs_overlap_sup$gene %in% freq$Var1,]
 
-# Get genes that show up in more than one celltype in a cluster
 l <- lapply(unique(degs_overlap_sup$celltype_overview2), function(ct){
   t <- as.data.frame(table(degs_overlap_sup$gene[degs_overlap_sup$celltype_overview2 == ct]))
   unique(as.character(t$Var1[t$Freq > 1]))
@@ -73,14 +64,9 @@ degs_cellcluster <- degs_overlap_sup[degs_overlap_sup$gene %in% unlist(l),]
 
 write.csv(degs_cellcluster, "Analysis/Cellcluster_Specific_Age.csv")
 
-####### Tissue specific ########################################################
-
-
-# Filter out cell-type specific genes
 freq <- as.data.frame(table(degs_overlap$gene))
 degs_overlap_sup <- degs_overlap[degs_overlap$gene %in% freq$Var1[freq$Freq > 1],]
 
-# Get genes that only occure in one tissue
 l <- lapply(unique(degs_overlap_sup$Tissue), function(ct){
   unique(as.character(degs_overlap_sup$gene[degs_overlap_sup$Tissue == ct]))
 })
@@ -90,7 +76,6 @@ freq <- as.data.frame(table(unlist((l))))
 freq <- freq[freq$Freq ==1,]
 degs_overlap_sup <- degs_overlap_sup[degs_overlap_sup$gene %in% freq$Var1,]
 
-# Get genes that show up in more than one celltype in a tissue
 l <- lapply(unique(degs_overlap_sup$Tissue), function(ct){
   t <- as.data.frame(table(degs_overlap_sup$gene[degs_overlap_sup$Tissue == ct]))
   unique(as.character(t$Var1[t$Freq > 1]))
