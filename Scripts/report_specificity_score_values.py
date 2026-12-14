@@ -5,9 +5,9 @@ The Results describe this panel in words: higher within-cell-type similarity in
 immune cells, endothelial cells and mesenchymal stem cells, and higher
 within-tissue similarity in diaphragm and SCAT. A sentence of that kind has to
 be checkable against the numbers rather than against a picture, which is why
-Plotting/Figure4G.R now writes the scores it draws from.
+Plotting/plot_specificity_score_dotplot.R now writes the scores it draws from.
 
-THE SCORE (defined in Figure4G.R, described in the Methods)
+THE SCORE (defined in plot_specificity_score_dotplot.R, described in the Methods)
 
 For each cluster (cell type x tissue), the mean cosine similarity of its
 expression-change vector to clusters of the SAME cell type in OTHER tissues
@@ -59,7 +59,7 @@ def main():
     files = sorted(glob.glob(PATTERN))
     if not files:
         sys.exit(f"no score table matched {PATTERN!r}. It is written by "
-                 "rule plot_figure4g -- run that first.")
+                 "rule plot_specificity_score_dotplot -- run that first.")
     src = files[0]
     with open(src, newline="") as handle:
         rows = [r for r in csv.DictReader(handle)

@@ -42,13 +42,13 @@ x_fixed <- x_max + 0.06
 
 label_data <- freq[freq$quot > MIN_QUOT &
                    freq$N.x <= MAX_SPECIFIC, , drop = FALSE]
-message(sprintf("Figure3E: %d of %d cell types selected (quot > %.2f, <= %d specific genes); at most %d labelled",
+message(sprintf("plot_celltype_specific_deg_share: %d of %d cell types selected (quot > %.2f, <= %d specific genes); at most %d labelled",
                 nrow(label_data), nrow(freq), MIN_QUOT, MAX_SPECIFIC,
                 MAX_LABELS))
 
 excluded <- freq[freq$quot > MIN_QUOT & freq$N.x > MAX_SPECIFIC, , drop = FALSE]
 if (nrow(excluded) > 0)
-  message(sprintf("Figure3E: above the %d-gene ceiling, NOT labelled: %s",
+  message(sprintf("plot_celltype_specific_deg_share: above the %d-gene ceiling, NOT labelled: %s",
                   MAX_SPECIFIC,
                   paste(sprintf("%s (%s) %d/%d", excluded$V1, excluded$V2,
                                 excluded$N.x, excluded$N.y), collapse = "; ")))
@@ -56,7 +56,7 @@ if (nrow(excluded) > 0)
 WEAK_DENOMINATOR <- 20
 weak <- label_data[label_data$N.y < WEAK_DENOMINATOR, , drop = FALSE]
 if (nrow(weak) > 0)
-  message(sprintf("Figure3E: CAPTION -- %d labelled cell type(s) rest on fewer than %d total DEGs: %s",
+  message(sprintf("plot_celltype_specific_deg_share: CAPTION -- %d labelled cell type(s) rest on fewer than %d total DEGs: %s",
                   nrow(weak), WEAK_DENOMINATOR,
                   paste(sprintf("%s (%s) %d/%d", weak$V1, weak$V2,
                                 weak$N.x, weak$N.y), collapse = "; ")))
@@ -79,7 +79,7 @@ if (nrow(label_data) > 0) {
   dropped_second <- label_data[duplicated(label_data$V2), , drop = FALSE]
   label_data     <- label_data[!duplicated(label_data$V2), , drop = FALSE]
   if (nrow(dropped_second) > 0)
-    message(sprintf("Figure3E: not labelled, second in their tissue: %s",
+    message(sprintf("plot_celltype_specific_deg_share: not labelled, second in their tissue: %s",
                     paste(sprintf("%s (%s) %d/%d", dropped_second$V1,
                                   dropped_second$V2, dropped_second$N.x,
                                   dropped_second$N.y), collapse = "; ")))
@@ -127,13 +127,13 @@ if (nrow(label_data) > 0) {
         if (.segments_cross(leaders[a, ], leaders[b, ])) n_cross <- n_cross + 1
   }
   if (n_cross > 0) {
-    message(sprintf(paste("Figure3E: staggered leader lines cross %d times;",
+    message(sprintf(paste("plot_celltype_specific_deg_share: staggered leader lines cross %d times;",
                           "falling back to a single gutter at x_max."), n_cross))
     x_gut      <- rep(x_max + 0.01, n_labels)
     segs1$xend <- x_gut
     segs2$x    <- x_gut
   } else {
-    message(sprintf("Figure3E: leader lines turn at %s%% specificity",
+    message(sprintf("plot_celltype_specific_deg_share: leader lines turn at %s%% specificity",
                     paste(round(x_gut * 100), collapse = ", ")))
   }
 

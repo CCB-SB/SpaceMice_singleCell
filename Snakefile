@@ -257,8 +257,8 @@ rule all:
 # RNA velocity — currently only Marrow has loom files
 rule velocity_all:
   input:
-    expand("Plots_For_Paper/Figure4/velocity_{Tissue}_embedding_stream.svg", Tissue = ["Marrow"]),
-    expand("Plots_For_Paper/Figure4/velocity_{Tissue}_latent_time.svg", Tissue = ["Marrow"]),
+    expand("Plots_For_Paper/AgeResponse/velocity_{Tissue}_embedding_stream.svg", Tissue = ["Marrow"]),
+    expand("Plots_For_Paper/AgeResponse/velocity_{Tissue}_latent_time.svg", Tissue = ["Marrow"]),
     expand("Plots_For_Paper/Supplementary/velocity_{Tissue}_by_arm.svg", Tissue = ["Marrow"]),
     expand("Analysis/velocity_{Tissue}_per_cell.csv", Tissue = ["Marrow"])
 

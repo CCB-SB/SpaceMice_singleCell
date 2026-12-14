@@ -190,13 +190,13 @@ rule fig4_breadth_values:
 rule specificity_score_values:
     """Fig. 4G specificity scores, keyed for the manuscript.
 
-    Reads the table rule plot_figure4g writes alongside the panel. The Results
+    Reads the table rule plot_specificity_score_dotplot writes alongside the panel. The Results
     sentence about that panel is qualitative -- which cell types lean to
     cell-type identity, which tissues to tissue -- so it is guarded by claim()
     against these numbers rather than quoting them.
     """
     input:
-        rules.plot_figure4g.output.table
+        rules.plot_specificity_score_dotplot.output.table
     output:
         "Paper_Numbers/values/specificity_score.tsv"
     shell:

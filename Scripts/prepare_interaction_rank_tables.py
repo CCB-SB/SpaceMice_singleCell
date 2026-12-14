@@ -43,7 +43,7 @@ are opposite.
 Both the coefficient and the moderated t are therefore NEGATED here, putting
 them on the panel's convention: a positive value means the 4-versus-9
 difference is more positive under spaceflight than on the ground. The same
-negation is applied in Plotting/Figure4A.R, so the facet and the GSEA agree on
+negation is applied in Plotting/plot_deg_counts_per_tissue_age.R, so the facet and the GSEA agree on
 what "up" means. Negation does not touch |logFC|, |t| or the p-values.
 
 POWER

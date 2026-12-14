@@ -347,7 +347,7 @@ for (tissue in Tissues){
   if (is.na(pw_collected)[1]) {pw_collected <- pw} else {pw_collected <- rbind(pw_collected, pw)}
 }
 if (is.na(pw_collected)[1]) {
-  message("No pathway files found for FigureS2_2F — writing placeholder outputs")
+  message("No pathway files found for plot_pathway_heatmaps_space — writing placeholder outputs")
   for (f in unlist(snakemake@output)) save_placeholder(f, "No data available")
   quit(save = "no", status = 0)
 }

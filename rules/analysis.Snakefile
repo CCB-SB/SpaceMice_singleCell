@@ -144,8 +144,8 @@ rule rna_velocity:
   input:
     h5ad = "Results/{Tissue}/velocity/{Tissue}.h5ad"
   output:
-    stream = "Plots_For_Paper/Figure4/velocity_{Tissue}_embedding_stream.svg",
-    latent  = "Plots_For_Paper/Figure4/velocity_{Tissue}_latent_time.svg",
+    stream = "Plots_For_Paper/AgeResponse/velocity_{Tissue}_embedding_stream.svg",
+    latent  = "Plots_For_Paper/AgeResponse/velocity_{Tissue}_latent_time.svg",
     stream_by_group = "Plots_For_Paper/Supplementary/velocity_{Tissue}_by_arm.svg",
     cell_table = "Analysis/velocity_{Tissue}_per_cell.csv"
   params:

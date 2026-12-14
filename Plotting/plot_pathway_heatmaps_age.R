@@ -190,7 +190,7 @@ for (tissue in Tissues){
 }
 
 if (is.na(pw_collected)[1]) {
-  message("No pathway files found for FigureS8 — writing placeholder outputs")
+  message("No pathway files found for plot_pathway_heatmaps_age — writing placeholder outputs")
   for (f in unlist(snakemake@output)) placeholder(f)
   quit(save = "no", status = 0)
 }

@@ -36,20 +36,20 @@ TABLES = ROOT / "SupplementaryTables"
 OUT = ROOT / "Submission"
 
 ASSEMBLED = {
-    "Fig_1": "Figure1",
-    "Fig_2": "Figure2",
-    "Fig_3": "Figure3",
-    "Fig_4": "Figure4",
-    "Fig_S4": "FigureS4",
-    "Fig_S5": "FigureS5",
-    "Fig_S6": "FigureS6",
-    "Fig_S7": "FigureS7",
-    "Fig_S8": "FigureS8",
-    "Fig_S9": "FigureS9",
-    "Fig_S11": "FigureS11",
-    "Fig_S12": "FigureS12",
-    "Fig_S14": "FigureS14",
-    "Fig_S15": "FigureS15",
+    "Fig_1": "Overview_Variance",
+    "Fig_2": "SpaceResponse_Recurrent",
+    "Fig_3": "SpaceSpecificity",
+    "Fig_4": "AgeResponse_Pathways",
+    "Fig_S4": "PooledVsStrata",
+    "Fig_S5": "AnalysisStability",
+    "Fig_S6": "RecurrentGenesDetail",
+    "Fig_S7": "PathwayAlternatives",
+    "Fig_S8": "CellChatSCAT",
+    "Fig_S9": "TissueClusterSpecificDetail",
+    "Fig_S11": "AgeBurdenAndPathways",
+    "Fig_S12": "InteractionModel",
+    "Fig_S14": "SimilarityAndSpecificity",
+    "Fig_S15": "InteractionPerMouse",
 }
 
 STANDALONE = {

@@ -331,7 +331,7 @@ comp_all <- rbindlist(comp_list[!sapply(comp_list, is.null)], fill = TRUE)
 
 p("\n> NOTE: UMAP joint-embedding cluster compositions (e.g. '85.8% endothelial")
 p("> in cluster 1') require the integrated joint object and cannot be derived")
-p("> from per-tissue Seurat objects. Run FigureS1A.R / Figure1D.R manually.")
+p("> from per-tissue Seurat objects. Run plot_cluster_composition_pie.R / Figure1D.R manually.")
 
 ph("SECTION 2 — PVCA (variance decomposition)")
 
@@ -446,7 +446,7 @@ if (nrow(degs_uf) > 0) {
   Corr_AG <- calculate_corr(degs_AGE, degs_AGS)
 
   p("_Correlations computed on descriptive pseudobulk log fold-changes",
-    " (pseudobulk_logfc, >=1 animal per arm), matching Figure1G.R._")
+    " (pseudobulk_logfc, >=1 animal per arm), matching plot_logfc_correlation_age_vs_space.R._")
   p("_Units of observation are genes within a cell type, not animals._\n")
 
   cat("Computing AGE vs AGS correlations from wilcox DEGs (for Fig 4C)...\n")
@@ -496,7 +496,7 @@ if (nrow(degs_uf) > 0) {
     p(sprintf("Median r = %.3f, SD = %.3f",
               median(Corr_SP$Value, na.rm = TRUE), sd(Corr_SP$Value, na.rm = TRUE)))
 
-    CORR_SRC <- "Paper_Numbers/correlations_SP.csv (pseudobulk_logfc, Figure1G.R)"
+    CORR_SRC <- "Paper_Numbers/correlations_SP.csv (pseudobulk_logfc, plot_logfc_correlation_age_vs_space.R)"
     pv("corr_sp_n_tested",  n_ct_SP,    CORR_SRC,
        "cell type x tissue units with all four age-stratified contrasts defined")
     pv("corr_sp_sig_pos",   sig_pos_SP, CORR_SRC)
@@ -549,7 +549,7 @@ if (nrow(degs_uf) > 0) {
               n_ct_AG, sig_pos_AG, sig_neg_AG, sig_tot_AG))
     p(sprintf("Median r = %.3f, SD = %.3f",
               median(Corr_AG$Value, na.rm = TRUE), sd(Corr_AG$Value, na.rm = TRUE)))
-    CORR_AG_SRC <- "Paper_Numbers/correlations_AG.csv (pseudobulk_logfc, Figure1G.R)"
+    CORR_AG_SRC <- "Paper_Numbers/correlations_AG.csv (pseudobulk_logfc, plot_logfc_correlation_age_vs_space.R)"
     pv("corr_ag_n_tested", n_ct_AG,    CORR_AG_SRC)
     pv("corr_ag_sig_total", sig_tot_AG, CORR_AG_SRC)
     pv("corr_ag_sig_pos",  sig_pos_AG, CORR_AG_SRC)
@@ -1178,7 +1178,7 @@ ph("SECTION 11 — Figure 4C: AGS vs AGE correlated cell types")
 
 if (exists("Corr_AG_deg") && !is.null(Corr_AG_deg)) {
   Corr_AG_fig4c <- Corr_AG_deg
-  p("_Source: wilcox DEG tables (as in Figure4C.R), not the pseudobulk fold-changes used for Fig. 1G._\n")
+  p("_Source: wilcox DEG tables (as in plot_logfc_correlation_volcano_age.R), not the pseudobulk fold-changes used for Fig. 1G._\n")
   sig_ags <- Corr_AG_fig4c[Corr_AG_fig4c$p_val_adj < 0.05 & Corr_AG_fig4c$Value > 0, ]
   p(sprintf("**Cell types with significant positive AGE/AGS correlation: %d**", nrow(sig_ags)))
   p(sprintf("  (out of %d tested)", nrow(Corr_AG_fig4c)))

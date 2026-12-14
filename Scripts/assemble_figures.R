@@ -345,7 +345,7 @@ fig1 <- row1 / (p1d | p1e) / row3 +
   plot_layout(heights = c(1, 1.15, 0.85)) +
   plot_annotation(tag_levels = fig1_tags) & TAG_THEME
 
-save_figure(fig1, "Figure1", width = COL2, height = MAX_H)
+save_figure(fig1, "Overview_Variance", width = COL2, height = MAX_H)
 
 p2a <- load_panel("BarplotNumberDEGsPerTissue_SP", align = TRUE)
 p2b_hist  <- load_panel("Histogram_mRNA_freq", align = TRUE)
@@ -382,7 +382,7 @@ row3 <- plot_grid(p2f, p2g, nrow = 1,
 
 fig2 <- plot_grid(row1, row2, row3, ncol = 1, rel_heights = c(1, 1.0, 1.4))
 
-save_figure(fig2, "Figure2", width = COL2, height = MAX_H)
+save_figure(fig2, "SpaceResponse_Recurrent", width = COL2, height = MAX_H)
 
 p3a <- load_panel("Upset_Gene_Groups")
 p3b <- load_panel("Number_Specific_Tissue_DEGs")
@@ -399,7 +399,7 @@ fig3 <- fig3row1 / (p3e | p3f) +
   plot_layout(heights = c(1.2, 1.15)) +
   plot_annotation(tag_levels = "A") & TAG_THEME
 
-save_figure(fig3, "Figure3", width = COL2, height = MAX_H)
+save_figure(fig3, "SpaceSpecificity", width = COL2, height = MAX_H)
 
 p4a <- load_panel("Pathway_AG_colored")
 p4b <- load_panel("Age_Recurrent_Sets")
@@ -411,7 +411,7 @@ fig4 <- fig4row1 / p4b +
   plot_layout(heights = c(1, 1)) +
   plot_annotation(tag_levels = list(c("A", "C", "B"))) & TAG_THEME
 
-save_figure(fig4, "Figure4", width = COL2, height = 5.9)
+save_figure(fig4, "AgeResponse_Pathways", width = COL2, height = 5.9)
 
 .go_suffix <- sprintf("_%s_%s_%s_go_all", .fig_cfg$deg_method,
                       .fig_cfg$celltype_column, .fig_cfg$rank_method)
@@ -422,7 +422,7 @@ pS4_partition <- load_panel("RibosomalScatter")
 figS4 <- pS4_main / pS4_partition +
   plot_layout(heights = c(8.5, 4.5))
 
-save_figure(figS4, "FigureS4", width = COL2, height = 13.0 / 2.54)
+save_figure(figS4, "PooledVsStrata", width = COL2, height = 13.0 / 2.54)
 
 pS5ab <- load_panel("Stability")
 pS5c  <- load_panel(sprintf("DEGMethod_Comparison_%s_signed_p_hallmark_all",
@@ -433,13 +433,13 @@ figS5 <- pS5ab / (pS5c | pS5d) +
   plot_layout(heights = c(8.5, 5.5)) +
   plot_annotation(tag_levels = list(c("", "C", "D"))) & TAG_THEME
 
-save_figure(figS5, "FigureS5", width = COL2, height = 14.0 / 2.54)
+save_figure(figS5, "AnalysisStability", width = COL2, height = 14.0 / 2.54)
 
 pS6 <- load_panel("Systemic_Genes_Heatmap")
 
 figS6 <- pS6
 
-save_figure(figS6, "FigureS6", width = COL2, height = MAX_H)
+save_figure(figS6, "RecurrentGenesDetail", width = COL2, height = MAX_H)
 
 pS7a <- load_panel(paste0("Pathway_SP_colored", .go_suffix))
 pS7b <- load_panel(paste0("Heatmap_Pathways_POOLED", .go_suffix))
@@ -450,11 +450,11 @@ figS7 <- pS7a / pS7b / (pS7c | pS7d) +
   plot_layout(heights = c(2.05, 2.36, 4.20)) +
   plot_annotation(tag_levels = "A") & TAG_THEME
 
-save_figure(figS7, "FigureS7", width = COL2, height = 2.05 + 2.36 + 4.20)
+save_figure(figS7, "PathwayAlternatives", width = COL2, height = 2.05 + 2.36 + 4.20)
 
 figS8 <- load_panel("CellChat_SCAT_S5_Overview")
 
-save_figure(figS8, "FigureS8", width = COL1, height = ABS_H)
+save_figure(figS8, "CellChatSCAT", width = COL1, height = ABS_H)
 
 pS9a <- load_panel("TissueSpecific_ECM_DEGs")
 pS9b <- load_panel("CellClusterSpecific_DEGs")
@@ -463,7 +463,7 @@ figS9 <- pS9a / pS9b +
   plot_layout(heights = c(11.5, 11.36)) +
   plot_annotation(tag_levels = "A") & TAG_THEME
 
-save_figure(figS9, "FigureS9", width = COL2, height = (11.5 + 11.36) / 2.54)
+save_figure(figS9, "TissueClusterSpecificDetail", width = COL2, height = (11.5 + 11.36) / 2.54)
 
 pS11a <- load_panel("BarplotNumberDEGsPerTissue_AG")
 pS11b <- load_panel("ScatterPlotNumDEGs_HCvsLAR")
@@ -476,7 +476,7 @@ figS11 <- pS11a / (pS11b | pS11c | pS11d) / (pS11e | pS11f) +
   plot_layout(heights = c(6.0, 5.5, 11.36)) +
   plot_annotation(tag_levels = "A") & TAG_THEME
 
-save_figure(figS11, "FigureS11", width = COL2, height = ABS_H)
+save_figure(figS11, "AgeBurdenAndPathways", width = COL2, height = ABS_H)
 
 pS12ad <- load_panel("InteractionModel_TopGenes")
 pS12ef <- load_panel("Interaction_Model_Validation")
@@ -490,17 +490,17 @@ figS12 <- pS12ad + pS12ef +
   plot_layout(design = .s12_design, heights = c(15.2, 7.0)) +
   plot_annotation(tag_levels = list(c("", ""))) & TAG_THEME
 
-save_figure(figS12, "FigureS12", width = COL2, height = ABS_H)
+save_figure(figS12, "InteractionModel", width = COL2, height = ABS_H)
 
 figS14 <- load_panel("DotPlot_SpecificityScore")
 
-save_figure(figS14, "FigureS14", width = COL1_5, height = 3.1)
+save_figure(figS14, "SimilarityAndSpecificity", width = COL1_5, height = 3.1)
 
 pS15 <- load_panel("InteractionPerMouse")
 
 figS15 <- pS15
 
-save_figure(figS15, "FigureS15", width = COL2, height = ABS_H)
+save_figure(figS15, "InteractionPerMouse", width = COL2, height = ABS_H)
 
 manifest <- file.path("Plots_For_Paper", "Assembled", "MISSING_PANELS.txt")
 if (length(.missing_panels) > 0) {

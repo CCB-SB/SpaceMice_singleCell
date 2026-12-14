@@ -278,41 +278,41 @@ rule assemble_s2_marker_dotplots:
     input:
         "CheckAndFixAnnotation/ManualAnnotation_Marker"
     output:
-        "Plots_For_Paper/Supplementary/S2/MarkerDotplots.pdf"
+        "Plots_For_Paper/Supplementary/MarkerDotplots/MarkerDotplots.pdf"
     shell:
         "cp {input}/All_Tissues_Combined_Dotplot.pdf {output}"
 
-rule plot_figure1c:
+rule plot_cell_counts_per_tissue:
     input:
         expand(SEURAT_DATA + "/{Tissue}/AnnotatedObject_cleaned_wAgeGroup.rds", Tissue=TISSUES)
     params:
         tissues = TISSUES
     output:
-        "Plots_For_Paper/Figure1/Number_Cells_Overview.pdf",
-        "Plots_For_Paper/Figure1/Number_Cells_Overview_noLegend.pdf",
-        "Plots_For_Paper/Figure1/Number_Cells_MouseGrid.pdf",
-        "Plots_For_Paper/Figure1/Number_Cells_MouseGrid_bare.pdf"
+        "Plots_For_Paper/Overview/Number_Cells_Overview.pdf",
+        "Plots_For_Paper/Overview/Number_Cells_Overview_noLegend.pdf",
+        "Plots_For_Paper/Overview/Number_Cells_MouseGrid.pdf",
+        "Plots_For_Paper/Overview/Number_Cells_MouseGrid_bare.pdf"
     conda:
         "../envs/environment_single_cell_analysis.yml"
     script:
-        "../Plotting/Figure1c.R"
+        "../Plotting/plot_cell_counts_per_tissue.R"
 
-rule plot_figure1d:
+rule plot_umap_overview:
     input:
         INTEGRATED_RDS
     output:
-        "Plots_For_Paper/Figure1/Overview_CellID_DimPlot_NR.png",
-        "Plots_For_Paper/Figure1/Overview_tissue_DimPlot_NR_wLegend.png",
-        "Plots_For_Paper/Figure1/Overview_age_DimPlot_NR.png",
-        "Plots_For_Paper/Figure1/Overview_group_DimPlot_NR.png",
-        "Plots_For_Paper/Figure1/Overview_tissue_celltype_labeled_DimPlot.png",
-        "Plots_For_Paper/Figure1/Overview_tissue_celltype_labeled_DimPlot.rds",
-        "Plots_For_Paper/Figure1/Overview_tissue_DimPlot_NR_noLegend.png",
-        "Plots_For_Paper/Figure1/Overview_tissue_Legend.png"
+        "Plots_For_Paper/Overview/Overview_CellID_DimPlot_NR.png",
+        "Plots_For_Paper/Overview/Overview_tissue_DimPlot_NR_wLegend.png",
+        "Plots_For_Paper/Overview/Overview_age_DimPlot_NR.png",
+        "Plots_For_Paper/Overview/Overview_group_DimPlot_NR.png",
+        "Plots_For_Paper/Overview/Overview_tissue_celltype_labeled_DimPlot.png",
+        "Plots_For_Paper/Overview/Overview_tissue_celltype_labeled_DimPlot.rds",
+        "Plots_For_Paper/Overview/Overview_tissue_DimPlot_NR_noLegend.png",
+        "Plots_For_Paper/Overview/Overview_tissue_Legend.png"
     conda:
         "../envs/environment_single_cell_analysis.yml"
     script:
-        "../Plotting/Figure1d.R"
+        "../Plotting/plot_umap_overview.R"
 
 rule plot_supp5_cellchat_scat:
     input:
@@ -358,8 +358,8 @@ rule plot_supp4_stability:
         celltype_column = config["DEG"]["celltype_column"],
         rank_method     = config["Figures"]["primary_rank_method"]
     output:
-        pdf = "Plots_For_Paper/Supplementary/S4/Stability.pdf",
-        rds = "Plots_For_Paper/Supplementary/S4/Stability.rds"
+        pdf = "Plots_For_Paper/Supplementary/Stability/Stability.pdf",
+        rds = "Plots_For_Paper/Supplementary/Stability/Stability.rds"
     conda:
         "../envs/plotting.yaml"
     script:
@@ -371,7 +371,7 @@ rule plot_supp5_aucc_concordance:
     params:
         k = 500
     output:
-        pdf = "Plots_For_Paper/Supplementary/S5/AUCC_Concordance.pdf"
+        pdf = "Plots_For_Paper/Supplementary/AUCCConcordance/AUCC_Concordance.pdf"
     conda:
         "../envs/plotting.yaml"
     script:
@@ -423,25 +423,25 @@ rule plot_supp3_cluster_composition:
     input:
         INTEGRATED_RDS
     output:
-        "Plots_For_Paper/Supplementary/S3/ClusterComposition.pdf"
+        "Plots_For_Paper/Supplementary/ClusterComposition/ClusterComposition.pdf"
     conda:
         "../envs/environment_single_cell_analysis.yml"
     script:
         "../Plotting/FigureSupp1_AnnotationWorkflow.R"
 
-rule plot_figure1e:
+rule plot_cellgroup_tissue_dotplot:
     input:
         expand(SEURAT_DATA + "/{Tissue}/AnnotatedObject_cleaned_wAgeGroup.rds", Tissue=TISSUES)
     params:
         tissues = TISSUES
     output:
-        "Plots_For_Paper/Figure1/DotPlot_CellGroups.pdf"
+        "Plots_For_Paper/Overview/DotPlot_CellGroups.pdf"
     conda:
         "../envs/environment_single_cell_analysis.yml"
     script:
-        "../Plotting/Figure_1E.R"
+        "../Plotting/plot_cellgroup_tissue_dotplot.R"
 
-rule plot_figure1f:
+rule plot_qpca_variance_explained:
     input:
         "Analysis/cell_counts_per_sample.csv",
         "Results/QPCA_Celltype_Tissue.csv",
@@ -449,13 +449,13 @@ rule plot_figure1f:
     params:
         tissues = TISSUES
     output:
-        "Plots_For_Paper/Figure1/QPCA_compariative.pdf"
+        "Plots_For_Paper/Overview/QPCA_compariative.pdf"
     conda:
         "../envs/plotting.yaml"
     script:
-        "../Plotting/Figure1F.R"
+        "../Plotting/plot_qpca_variance_explained.R"
 
-rule plot_figure1g:
+rule plot_logfc_correlation_age_vs_space:
     """SPY/SPO vs AGE/AGS effect-size correlation per cell type.
 
     Deliberately NOT wildcarded on deg_method. The panel needs fold-changes for
@@ -473,14 +473,14 @@ rule plot_figure1g:
         tissues = TISSUES,
         celltype_column = config["DEG"]["celltype_column"]
     output:
-        "Plots_For_Paper/Figure1/CorrelationAGandSP.pdf",
-        "Plots_For_Paper/Figure1/LegendTissues.pdf"
+        "Plots_For_Paper/Overview/CorrelationAGandSP.pdf",
+        "Plots_For_Paper/Overview/LegendTissues.pdf"
     conda:
         "../envs/plotting.yaml"
     script:
-        "../Plotting/Figure1G.R"
+        "../Plotting/plot_logfc_correlation_age_vs_space.R"
 
-rule plot_figure2a:
+rule plot_deg_counts_per_tissue_space:
     input:
         expand("Results/{Tissue}/DEGs/de_{{deg_method}}_for_{{celltype_column}}_FCandP_filtered.csv", Tissue=TISSUES)
     params:
@@ -488,15 +488,15 @@ rule plot_figure2a:
         deg_method = "{deg_method}",
         celltype_column = "{celltype_column}"
     output:
-        "Plots_For_Paper/Figure2/BarplotNumberDEGsPerTissue_SP_{deg_method}_{celltype_column}.pdf",
-        "Plots_For_Paper/Figure2/BarplotNumberDEGsPerTissue_SPYSPO_{deg_method}_{celltype_column}.pdf",
-        "Plots_For_Paper/Figure2/BarplotNumberDEGsPerTissue_SPYSPO_{deg_method}_{celltype_column}.rds"
+        "Plots_For_Paper/SpaceResponse/BarplotNumberDEGsPerTissue_SP_{deg_method}_{celltype_column}.pdf",
+        "Plots_For_Paper/SpaceResponse/BarplotNumberDEGsPerTissue_SPYSPO_{deg_method}_{celltype_column}.pdf",
+        "Plots_For_Paper/SpaceResponse/BarplotNumberDEGsPerTissue_SPYSPO_{deg_method}_{celltype_column}.rds"
     conda:
         "../envs/plotting.yaml"
     script:
-        "../Plotting/Figure2A.R"
+        "../Plotting/plot_deg_counts_per_tissue_space.R"
 
-rule plot_figure2b:
+rule plot_deg_counts_spy_vs_spo:
     input:
         expand("Results/{Tissue}/DEGs/de_{{deg_method}}_for_{{celltype_column}}_FCandP_filtered.csv", Tissue=TISSUES)
     params:
@@ -504,13 +504,13 @@ rule plot_figure2b:
         deg_method = "{deg_method}",
         celltype_column = "{celltype_column}"
     output:
-        "Plots_For_Paper/Figure2/ScatterPlotNumDEGs_4vs9_{deg_method}_{celltype_column}.pdf"
+        "Plots_For_Paper/SpaceResponse/ScatterPlotNumDEGs_4vs9_{deg_method}_{celltype_column}.pdf"
     conda:
         "../envs/plotting.yaml"
     script:
-        "../Plotting/Figure2B.R"
+        "../Plotting/plot_deg_counts_spy_vs_spo.R"
 
-rule plot_figure2c:
+rule plot_systemic_gene_frequency:
     input:
         expand("Results/{Tissue}/DEGs/de_{{deg_method}}_for_{{celltype_column}}_FCandP_filtered.csv", Tissue=TISSUES)
     params:
@@ -518,13 +518,13 @@ rule plot_figure2c:
         deg_method = "{deg_method}",
         celltype_column = "{celltype_column}"
     output:
-        "Plots_For_Paper/Figure2/Histogram_mRNA_freq_{deg_method}_{celltype_column}.pdf",
+        "Plots_For_Paper/SpaceResponse/Histogram_mRNA_freq_{deg_method}_{celltype_column}.pdf",
         "Plots_For_Paper/Supplementary/Systemic_Genes_Heatmap_{deg_method}_{celltype_column}.pdf",
-        annot = "Plots_For_Paper/Figure2/Histogram_mRNA_freq_annot_{deg_method}_{celltype_column}.pdf"
+        annot = "Plots_For_Paper/SpaceResponse/Histogram_mRNA_freq_annot_{deg_method}_{celltype_column}.pdf"
     conda:
         "../envs/plotting.yaml"
     script:
-        "../Plotting/Figure2C.R"
+        "../Plotting/plot_systemic_gene_frequency.R"
 
 rule plot_per_mouse_consistency:
     input:
@@ -547,7 +547,7 @@ rule plot_per_mouse_consistency:
         max_genes = 6,
         min_per_group = 2
     output:
-        "Plots_For_Paper/Figure2/PerMouseConsistency_limma-voom_{celltype_column}.pdf"
+        "Plots_For_Paper/SpaceResponse/PerMouseConsistency_limma-voom_{celltype_column}.pdf"
     conda:
         "../envs/plotting_nested.yaml"
     script:
@@ -572,15 +572,15 @@ rule plot_deg_summary:
     script:
         "../Plotting/FigureS_DEGSummary.R"
 
-rule plot_figure2d:
+rule plot_ribosomal_dotplot_scat:
     input:
         SEURAT_DATA + "/SCAT/AnnotatedObject_cleaned_wAgeGroup.rds"
     output:
-        "Plots_For_Paper/Figure2/DotPlotRibosomal.pdf"
+        "Plots_For_Paper/SpaceResponse/DotPlotRibosomal.pdf"
     conda:
         "../envs/environment_single_cell_analysis.yml"
     script:
-        "../Plotting/Figure2D.R"
+        "../Plotting/plot_ribosomal_dotplot_scat.R"
 
 rule plot_pathway_spy_vs_spo:
     input:
@@ -654,7 +654,7 @@ rule plot_pathway_cluster_heatmap:
     script:
         "../Plotting/FigureS_PathwayClusterHeatmap.R"
 
-rule plot_figure2e:
+rule plot_pathway_breadth_space:
     input:
         pathways = expand("Results/{Tissue}/Pathways/pathways_{{deg_method}}_for_{{celltype_column}}_preranked_{{rank_method}}_{{gene_sets}}_{{direction}}.csv",
                Tissue=TISSUES),
@@ -667,14 +667,14 @@ rule plot_figure2e:
         direction = "{direction}",
         rank_method = "{rank_method}"
     output:
-        "Plots_For_Paper/Figure2/pathway_alternatives/Pathway_SP_colored_{deg_method}_{celltype_column}_{rank_method}_{gene_sets}_{direction}.pdf",
-        "Plots_For_Paper/Figure2/GSEA_top20/{deg_method}/{gene_sets}/{rank_method}/{direction}/Pooled_top20_barplot_{celltype_column}.pdf"
+        "Plots_For_Paper/SpaceResponse/pathway_alternatives/Pathway_SP_colored_{deg_method}_{celltype_column}_{rank_method}_{gene_sets}_{direction}.pdf",
+        "Plots_For_Paper/SpaceResponse/GSEA_top20/{deg_method}/{gene_sets}/{rank_method}/{direction}/Pooled_top20_barplot_{celltype_column}.pdf"
     conda:
         "../envs/plotting.yaml"
     script:
-        "../Plotting/Figure2E.R"
+        "../Plotting/plot_pathway_breadth_space.R"
 
-rule plot_figure2e_primary:
+rule plot_pathway_breadth_space_primary:
     input:
         pathways = expand("Results/{Tissue}/Pathways/pathways_{deg_method}_for_{celltype_column}_preranked_{rank_method}_{gene_sets}_{direction}.csv",
                Tissue=TISSUES,
@@ -692,13 +692,13 @@ rule plot_figure2e_primary:
         direction       = config["Figures"]["primary_direction"],
         rank_method     = config["Figures"]["primary_rank_method"]
     output:
-        expand("Plots_For_Paper/Figure2/Pathway_SP_colored_{deg_method}_{celltype_column}_{rank_method}_{gene_sets}_{direction}.pdf",
+        expand("Plots_For_Paper/SpaceResponse/Pathway_SP_colored_{deg_method}_{celltype_column}_{rank_method}_{gene_sets}_{direction}.pdf",
                deg_method=config["Figures"]["primary_deg_method"],
                celltype_column=config["DEG"]["celltype_column"],
                rank_method=config["Figures"]["primary_rank_method"],
                gene_sets=config["Figures"]["primary_gene_sets"],
                direction=config["Figures"]["primary_direction"]),
-        expand("Plots_For_Paper/Figure2/Pooled_top20_barplot_{deg_method}_{celltype_column}_{rank_method}_{gene_sets}_{direction}.pdf",
+        expand("Plots_For_Paper/SpaceResponse/Pooled_top20_barplot_{deg_method}_{celltype_column}_{rank_method}_{gene_sets}_{direction}.pdf",
                deg_method=config["Figures"]["primary_deg_method"],
                celltype_column=config["DEG"]["celltype_column"],
                rank_method=config["Figures"]["primary_rank_method"],
@@ -707,44 +707,44 @@ rule plot_figure2e_primary:
     conda:
         "../envs/plotting.yaml"
     script:
-        "../Plotting/Figure2E.R"
+        "../Plotting/plot_pathway_breadth_space.R"
 
-rule plot_figure3a:
+rule plot_gene_group_upset_space:
     input:
         "Analysis/Space_Overlap.csv",
         "Analysis/Celltype_Specific_Space.csv",
         "Analysis/Cellcluster_Specific_Space.csv",
         "Analysis/Tissue_Specific_Space.csv"
     output:
-        "Plots_For_Paper/Figure3/Upset_Gene_Groups.pdf"
+        "Plots_For_Paper/SpaceSpecificity/Upset_Gene_Groups.pdf"
     conda:
         "../envs/plotting.yaml"
     script:
-        "../Plotting/Figure3A.R"
+        "../Plotting/plot_gene_group_upset_space.R"
 
-rule plot_figure3b:
+rule plot_tissue_specific_deg_counts:
     input:
         "Analysis/Tissue_Specific_Space.csv"
     params:
         tissues = TISSUES
     output:
-        "Plots_For_Paper/Figure3/Number_Specific_Tissue_DEGs.pdf"
+        "Plots_For_Paper/SpaceSpecificity/Number_Specific_Tissue_DEGs.pdf"
     conda:
         "../envs/plotting.yaml"
     script:
-        "../Plotting/Figure3B.R"
+        "../Plotting/plot_tissue_specific_deg_counts.R"
 
-rule plot_figure3c:
+rule plot_cellcluster_specific_deg_counts:
     input:
         "Analysis/Cellcluster_Specific_Space.csv"
     output:
-        "Plots_For_Paper/Figure3/Number_Specific_CellGroup_DEGs.pdf"
+        "Plots_For_Paper/SpaceSpecificity/Number_Specific_CellGroup_DEGs.pdf"
     conda:
         "../envs/plotting.yaml"
     script:
-        "../Plotting/Figure3C.R"
+        "../Plotting/plot_cellcluster_specific_deg_counts.R"
 
-rule plot_figure3ef:
+rule plot_ora_cellcluster_and_tissue_space:
     input:
         "Analysis/ORA_cellCluster_up_Space.csv",
         "Analysis/ORA_cellCluster_down_Space.csv",
@@ -754,39 +754,39 @@ rule plot_figure3ef:
         "Analysis/Tissue_Specific_Space.csv",
         "data/colors.csv"
     output:
-        "Plots_For_Paper/Figure3/ORA_CellCluster_ByTissue.pdf",
-        "Plots_For_Paper/Figure3/ORA_Tissue_ByCelltype.pdf"
+        "Plots_For_Paper/SpaceSpecificity/ORA_CellCluster_ByTissue.pdf",
+        "Plots_For_Paper/SpaceSpecificity/ORA_Tissue_ByCelltype.pdf"
     conda:
         "../envs/plotting.yaml"
     script:
-        "../Plotting/Figure3EF.R"
+        "../Plotting/plot_ora_cellcluster_and_tissue_space.R"
 
-rule plot_figure3d:
+rule plot_cellcluster_pathways_space:
     input:
         "Analysis/ORA_cellCluster_Space.csv",
         "Analysis/Cellcluster_Specific_Space.csv"
     params:
         first_label = "A"
     output:
-        "Plots_For_Paper/Figure3/Pathways_CellCluster.pdf",
-        "Plots_For_Paper/Figure3/Pathways_CellCluster_Supplement.pdf"
+        "Plots_For_Paper/SpaceSpecificity/Pathways_CellCluster.pdf",
+        "Plots_For_Paper/SpaceSpecificity/Pathways_CellCluster_Supplement.pdf"
     conda:
         "../envs/plotting.yaml"
     script:
-        "../Plotting/Figure3D.R"
+        "../Plotting/plot_cellcluster_pathways_space.R"
 
-rule plot_figure3e:
+rule plot_celltype_specific_deg_share:
     input:
         "Analysis/Celltype_Specific_Space.csv",
         "Analysis/Space_Overlap.csv"
     output:
-        "Plots_For_Paper/Figure3/Overview_Specific_RNA.pdf"
+        "Plots_For_Paper/SpaceSpecificity/Overview_Specific_RNA.pdf"
     conda:
         "../envs/plotting.yaml"
     script:
-        "../Plotting/Figure3E.R"
+        "../Plotting/plot_celltype_specific_deg_share.R"
 
-rule plot_figure4a:
+rule plot_deg_counts_per_tissue_age:
     input:
         "Analysis/cell_counts_per_sample.csv",
         "Analysis/Condition_Age_MixedModel.csv",
@@ -796,15 +796,15 @@ rule plot_figure4a:
         deg_method = "{deg_method}",
         celltype_column = "{celltype_column}"
     output:
-        "Plots_For_Paper/Figure4/BarplotNumberDEGsPerTissue_AG_{deg_method}_{celltype_column}.pdf"
+        "Plots_For_Paper/AgeResponse/BarplotNumberDEGsPerTissue_AG_{deg_method}_{celltype_column}.pdf"
     log:
         "logs/plot_figure4a_{deg_method}_{celltype_column}.log"
     conda:
         "../envs/plotting.yaml"
     script:
-        "../Plotting/Figure4A.R"
+        "../Plotting/plot_deg_counts_per_tissue_age.R"
 
-rule plot_figure4b:
+rule plot_deg_counts_ags_vs_age:
     input:
         expand("Results/{Tissue}/DEGs/de_{{deg_method}}_for_{{celltype_column}}_FCandP_filtered.csv", Tissue=TISSUES)
     params:
@@ -812,13 +812,13 @@ rule plot_figure4b:
         deg_method = "{deg_method}",
         celltype_column = "{celltype_column}"
     output:
-        "Plots_For_Paper/Figure4/ScatterPlotNumDEGs_HCvsLAR_{deg_method}_{celltype_column}.pdf"
+        "Plots_For_Paper/AgeResponse/ScatterPlotNumDEGs_HCvsLAR_{deg_method}_{celltype_column}.pdf"
     conda:
         "../envs/plotting.yaml"
     script:
-        "../Plotting/Figure4B.R"
+        "../Plotting/plot_deg_counts_ags_vs_age.R"
 
-rule plot_figure4c:
+rule plot_logfc_correlation_volcano_age:
     input:
         expand("Results/{Tissue}/DEGs/de_{{deg_method}}_for_{{celltype_column}}.csv", Tissue=TISSUES)
     params:
@@ -826,13 +826,13 @@ rule plot_figure4c:
         deg_method = "{deg_method}",
         celltype_column = "{celltype_column}"
     output:
-        "Plots_For_Paper/Figure4/Significant_Correlations_AG_{deg_method}_{celltype_column}.pdf"
+        "Plots_For_Paper/AgeResponse/Significant_Correlations_AG_{deg_method}_{celltype_column}.pdf"
     conda:
         "../envs/plotting.yaml"
     script:
-        "../Plotting/Figure4C.R"
+        "../Plotting/plot_logfc_correlation_volcano_age.R"
 
-rule plot_figure4e:
+rule plot_pathway_recurrence_age:
     input:
         expand("Results/{Tissue}/Pathways/pathways_{{deg_method}}_for_{{celltype_column}}_preranked_{{rank_method}}_{{gene_sets}}_{{direction}}.csv",
                Tissue=TISSUES),
@@ -846,13 +846,13 @@ rule plot_figure4e:
         direction = "{direction}",
         rank_method = "{rank_method}"
     output:
-        "Plots_For_Paper/Figure4/pathway_alternatives/Pathway_AG_colored_{deg_method}_{celltype_column}_{rank_method}_{gene_sets}_{direction}.pdf"
+        "Plots_For_Paper/AgeResponse/pathway_alternatives/Pathway_AG_colored_{deg_method}_{celltype_column}_{rank_method}_{gene_sets}_{direction}.pdf"
     conda:
         "../envs/plotting.yaml"
     script:
-        "../Plotting/Figure4E.R"
+        "../Plotting/plot_pathway_recurrence_age.R"
 
-rule plot_figure4e_primary:
+rule plot_pathway_recurrence_age_primary:
     input:
         expand("Results/{Tissue}/Pathways/pathways_{deg_method}_for_{celltype_column}_preranked_{rank_method}_{gene_sets}_{direction}.csv",
                Tissue=TISSUES,
@@ -871,7 +871,7 @@ rule plot_figure4e_primary:
         direction       = config["Figures"]["primary_direction"],
         rank_method     = config["Figures"]["primary_rank_method"]
     output:
-        expand("Plots_For_Paper/Figure4/Pathway_AG_colored_{deg_method}_{celltype_column}_{rank_method}_{gene_sets}_{direction}.pdf",
+        expand("Plots_For_Paper/AgeResponse/Pathway_AG_colored_{deg_method}_{celltype_column}_{rank_method}_{gene_sets}_{direction}.pdf",
                deg_method=config["Figures"]["primary_deg_method"],
                celltype_column=config["DEG"]["celltype_column"],
                rank_method=config["Figures"]["primary_rank_method"],
@@ -880,7 +880,7 @@ rule plot_figure4e_primary:
     conda:
         "../envs/plotting.yaml"
     script:
-        "../Plotting/Figure4E.R"
+        "../Plotting/plot_pathway_recurrence_age.R"
 
 rule plot_figure4_age_evidence:
     input:
@@ -907,9 +907,9 @@ rule plot_figure4_age_evidence:
         core_genes      = config["PerMouse"]["always_export_genes"],
         per_mouse_celltypes = PER_MOUSE_CELLTYPES
     output:
-        recurrent       = "Plots_For_Paper/Figure4/Age_Recurrent_Sets.pdf",
-        concordance     = "Plots_For_Paper/Figure4/Age_NES_Concordance.pdf",
-        per_mouse_genes = "Plots_For_Paper/Figure4/Age_Inflammation_PerMouse.pdf"
+        recurrent       = "Plots_For_Paper/AgeResponse/Age_Recurrent_Sets.pdf",
+        concordance     = "Plots_For_Paper/AgeResponse/Age_NES_Concordance.pdf",
+        per_mouse_genes = "Plots_For_Paper/AgeResponse/Age_Inflammation_PerMouse.pdf"
     conda:
         "../envs/plotting.yaml"
     script:
@@ -943,7 +943,7 @@ rule plot_figureS_wilcox_age_secondary:
     script:
         "../Plotting/FigureS_WilcoxAgeSecondary.R"
 
-rule plot_figure4g:
+rule plot_specificity_score_dotplot:
     input:
         expand("Results/{Tissue}/DEGs/de_{deg_method}_for_{celltype_column}.csv",
                Tissue=TISSUES,
@@ -955,7 +955,7 @@ rule plot_figure4g:
         deg_method      = config["Figures"]["primary_deg_method"],
         celltype_column = config["DEG"]["celltype_column"]
     output:
-        plot = expand("Plots_For_Paper/Figure4/DotPlot_SpecificityScore_{deg_method}_{celltype_column}.pdf",
+        plot = expand("Plots_For_Paper/AgeResponse/DotPlot_SpecificityScore_{deg_method}_{celltype_column}.pdf",
                deg_method=config["Figures"]["primary_deg_method"],
                celltype_column=config["DEG"]["celltype_column"]),
         table = expand("Analysis/specificity_score_{deg_method}_{celltype_column}.csv",
@@ -964,29 +964,29 @@ rule plot_figure4g:
     conda:
         "../envs/plotting.yaml"
     script:
-        "../Plotting/Figure4G.R"
+        "../Plotting/plot_specificity_score_dotplot.R"
 
-rule plot_figure4h:
+rule plot_cellcluster_specific_deg_counts_age:
     input:
         "Analysis/Cellcluster_Specific_Age.csv"
     output:
-        "Plots_For_Paper/Figure4/Number_Specific_CellGroup_DEGs_Age.pdf"
+        "Plots_For_Paper/AgeResponse/Number_Specific_CellGroup_DEGs_Age.pdf"
     conda:
         "../envs/plotting.yaml"
     script:
-        "../Plotting/Figure4H.R"
+        "../Plotting/plot_cellcluster_specific_deg_counts_age.R"
 
-rule plot_figure4i:
+rule plot_cellcluster_pathways_age:
     input:
         "Analysis/ORA_cellCluster_Age.csv",
         "Analysis/Cellcluster_Specific_Age.csv"
     output:
-        "Plots_For_Paper/Figure4/Pathways_CellCluster_Age.pdf",
-        "Plots_For_Paper/Figure4/Pathways_CellCluster_SupplementAge.pdf"
+        "Plots_For_Paper/AgeResponse/Pathways_CellCluster_Age.pdf",
+        "Plots_For_Paper/AgeResponse/Pathways_CellCluster_SupplementAge.pdf"
     conda:
         "../envs/plotting.yaml"
     script:
-        "../Plotting/Figure4I.R"
+        "../Plotting/plot_cellcluster_pathways_age.R"
 
 rule plot_figure2g_supp3:
     input:
@@ -1034,18 +1034,18 @@ rule plot_figureSupp9_similarity:
         deg_method      = config["Figures"]["primary_deg_method"],
         celltype_column = config["DEG"]["celltype_column"]
     output:
-        "Plots_For_Paper/Supplementary/S15/Similarities_Tissues.pdf",
+        "Plots_For_Paper/Supplementary/TissueSimilarity/Similarities_Tissues.pdf",
         "Plots_For_Paper/Supplementary/S14C_Similarities_Celltypes.pdf",
         directory("Plots_For_Paper/Supplementary/SimilarityHeatmaps"),
-        "Plots_For_Paper/Supplementary/S15/FullSimilarityHeatmap.pdf",
-        "Plots_For_Paper/Supplementary/S15/WithinAcross_Similarity.pdf",
-        "Plots_For_Paper/Supplementary/S15/Similarity_AGS.pdf"
+        "Plots_For_Paper/Supplementary/TissueSimilarity/FullSimilarityHeatmap.pdf",
+        "Plots_For_Paper/Supplementary/TissueSimilarity/WithinAcross_Similarity.pdf",
+        "Plots_For_Paper/Supplementary/TissueSimilarity/Similarity_AGS.pdf"
     conda:
         "../envs/plotting.yaml"
     script:
         "../Plotting/FigureSupp9_Similarity.R"
 
-rule plot_figureS1a:
+rule plot_cluster_composition_pie:
     input:
         INTEGRATED_DETAILS_RDS
     output:
@@ -1055,9 +1055,9 @@ rule plot_figureS1a:
     conda:
         "../envs/environment_single_cell_analysis.yml"
     script:
-        "../Plotting/FigureS1A.R"
+        "../Plotting/plot_cluster_composition_pie.R"
 
-rule plot_figureS1b:
+rule plot_cell_counts_per_cluster:
     input:
         INTEGRATED_DETAILS_RDS
     output:
@@ -1065,9 +1065,9 @@ rule plot_figureS1b:
     conda:
         "../envs/environment_single_cell_analysis.yml"
     script:
-        "../Plotting/FigureS1B.R"
+        "../Plotting/plot_cell_counts_per_cluster.R"
 
-rule plot_figureS2_2f:
+rule plot_pathway_heatmaps_space:
     input:
         expand("Results/{Tissue}/Pathways/pathways_{{deg_method}}_for_{{celltype_column}}_preranked_{{rank_method}}_{{gene_sets}}_{{direction}}.csv",
                Tissue=TISSUES),
@@ -1087,7 +1087,7 @@ rule plot_figureS2_2f:
     conda:
         "../envs/plotting.yaml"
     script:
-        "../Plotting/FigureS2_2F.R"
+        "../Plotting/plot_pathway_heatmaps_space.R"
 
 PRIMARY_PW = dict(
     deg_method      = config["Figures"]["primary_deg_method"],
@@ -1098,7 +1098,7 @@ PRIMARY_PW = dict(
 )
 PW_SUFFIX = "{deg_method}_{celltype_column}_{rank_method}_{gene_sets}_{direction}"
 
-rule plot_figureS2_2f_primary:
+rule plot_pathway_heatmaps_space_primary:
     input:
         expand("Results/{Tissue}/Pathways/pathways_{deg_method}_for_{celltype_column}_preranked_{rank_method}_{gene_sets}_{direction}.csv",
                Tissue=TISSUES, **PRIMARY_PW),
@@ -1117,14 +1117,14 @@ rule plot_figureS2_2f_primary:
                **PRIMARY_PW),
         expand("Plots_For_Paper/Supplementary/Heatmap_Pathways_Combined_" + PW_SUFFIX + ".pdf",
                **PRIMARY_PW),
-        spy_spo = expand("Plots_For_Paper/Supplementary/S5/Heatmap_Pathways_SPY_SPO_" + PW_SUFFIX + ".pdf",
+        spy_spo = expand("Plots_For_Paper/Supplementary/AUCCConcordance/Heatmap_Pathways_SPY_SPO_" + PW_SUFFIX + ".pdf",
                **PRIMARY_PW),
-        pooled  = expand("Plots_For_Paper/Figure2/Heatmap_Pathways_POOLED_" + PW_SUFFIX + ".pdf",
+        pooled  = expand("Plots_For_Paper/SpaceResponse/Heatmap_Pathways_POOLED_" + PW_SUFFIX + ".pdf",
                **PRIMARY_PW)
     conda:
         "../envs/plotting.yaml"
     script:
-        "../Plotting/FigureS2_2F.R"
+        "../Plotting/plot_pathway_heatmaps_space.R"
 
 rule plot_supp_ecm_heatmap:
     input:
@@ -1136,39 +1136,39 @@ rule plot_supp_ecm_heatmap:
         deg_method      = config["Figures"]["primary_deg_method"],
         celltype_column = config["DEG"]["celltype_column"]
     output:
-        "Plots_For_Paper/Supplementary/S7/ECM_Heatmap_SPY.pdf",
-        "Plots_For_Paper/Supplementary/S7/ECM_Heatmap_SPO.pdf",
-        "Plots_For_Paper/Supplementary/S7/ECM_Heatmap_Significant.pdf"
+        "Plots_For_Paper/Supplementary/ECMHeatmap/ECM_Heatmap_SPY.pdf",
+        "Plots_For_Paper/Supplementary/ECMHeatmap/ECM_Heatmap_SPO.pdf",
+        "Plots_For_Paper/Supplementary/ECMHeatmap/ECM_Heatmap_Significant.pdf"
     conda:
         "../envs/plotting_minimal.yaml"
     script:
         "../Plotting/FigureSupp6_ECMHeatmap.R"
 
-rule plot_figureS4a:
+rule plot_tissue_specific_degs_by_category:
     input:
         "Analysis/Tissue_Specific_Space.csv"
     output:
-        "Plots_For_Paper/Supplementary/S8/TissueSpecific_ECM_DEGs.pdf"
+        "Plots_For_Paper/Supplementary/TissueSpecificDEGs/TissueSpecific_ECM_DEGs.pdf"
     conda:
         "../envs/plotting_minimal.yaml"
     script:
-        "../Plotting/FigureS4A.R"
+        "../Plotting/plot_tissue_specific_degs_by_category.R"
 
-rule plot_figureS5a:
+rule plot_cellcluster_specific_degs_heatmap:
     input:
         "Analysis/Cellcluster_Specific_Space.csv"
     output:
-        "Plots_For_Paper/Supplementary/S9A/CellClusterSpecific_DEGs.pdf"
+        "Plots_For_Paper/Supplementary/CellClusterSpecificDEGs/CellClusterSpecific_DEGs.pdf"
     conda:
         "../envs/plotting.yaml"
     script:
-        "../Plotting/FigureS5A.R"
+        "../Plotting/plot_cellcluster_specific_degs_heatmap.R"
 
 rule assemble_s13_age_specific:
     input:
         upset = "Plots_For_Paper/Supplementary/Upset_Gene_Groups_Age.pdf"
     output:
-        "Plots_For_Paper/Supplementary/S16/Marrow_AgeChanges.pdf"
+        "Plots_For_Paper/Supplementary/MarrowAgeChanges/Marrow_AgeChanges.pdf"
     shell:
         "cp {input.upset} {output}"
 
@@ -1182,7 +1182,7 @@ rule assemble_s10_cellchat_marrow:
         labels  = ["A", "B"],
         heights = [1]
     output:
-        "Plots_For_Paper/Supplementary/S13/CellChat_Marrow_Age.pdf"
+        "Plots_For_Paper/Supplementary/CellChatMarrowAge/CellChat_Marrow_Age.pdf"
     conda:
         "../envs/plotting.yaml"
     script:
@@ -1192,7 +1192,7 @@ rule plot_supp9_interaction_top:
     input:
         "Analysis/Condition_Age_MixedModel.csv"
     output:
-        "Plots_For_Paper/Supplementary/S12/InteractionModel_TopGenes.pdf"
+        "Plots_For_Paper/Supplementary/InteractionModel/InteractionModel_TopGenes.pdf"
     conda:
         "../envs/plotting.yaml"
     script:
@@ -1212,7 +1212,7 @@ rule plot_s11_ribosomal_scatter:
         first_label     = "C",
         include_scatters = False
     output:
-        "Plots_For_Paper/Supplementary/S11/RibosomalScatter.pdf"
+        "Plots_For_Paper/Supplementary/RibosomalScatter/RibosomalScatter.pdf"
     conda:
         "../envs/plotting.yaml"
     script:
@@ -1236,13 +1236,13 @@ rule plot_response_ribosomal_scatter_methods:
 
 rule copy_s9b_pathways:
     input:
-        "Plots_For_Paper/Figure3/Pathways_CellCluster_Supplement.pdf"
+        "Plots_For_Paper/SpaceSpecificity/Pathways_CellCluster_Supplement.pdf"
     output:
-        "Plots_For_Paper/Supplementary/S10/CellCluster_Pathways.pdf"
+        "Plots_For_Paper/Supplementary/CellClusterPathways/CellCluster_Pathways.pdf"
     shell:
         "cp {input} {output}"
 
-rule plot_figureS6:
+rule plot_ribosomal_vs_nonribosomal_logfc:
     input:
         expand("Results/{Tissue}/DEGs/de_{{deg_method}}_for_{{celltype_column}}.csv", Tissue=TISSUES)
     params:
@@ -1256,9 +1256,9 @@ rule plot_figureS6:
     conda:
         "../envs/plotting.yaml"
     script:
-        "../Plotting/FigureS6.R"
+        "../Plotting/plot_ribosomal_vs_nonribosomal_logfc.R"
 
-rule plot_figureS8:
+rule plot_pathway_heatmaps_age:
     input:
         expand("Results/{Tissue}/Pathways/pathways_{{deg_method}}_for_{{celltype_column}}_preranked_{{rank_method}}_{{gene_sets}}_{{direction}}.csv",
                Tissue=TISSUES)
@@ -1270,14 +1270,14 @@ rule plot_figureS8:
         direction = "{direction}",
         rank_method = "{rank_method}"
     output:
-        "Plots_For_Paper/Supplementary/S14A/pathway_alternatives/Heatmap_Pathways_AGS_{deg_method}_{celltype_column}_{rank_method}_{gene_sets}_{direction}.pdf",
-        "Plots_For_Paper/Supplementary/S14B/pathway_alternatives/Heatmap_Pathways_AGE_{deg_method}_{celltype_column}_{rank_method}_{gene_sets}_{direction}.pdf"
+        "Plots_For_Paper/Supplementary/PathwayHeatmapAGS/pathway_alternatives/Heatmap_Pathways_AGS_{deg_method}_{celltype_column}_{rank_method}_{gene_sets}_{direction}.pdf",
+        "Plots_For_Paper/Supplementary/PathwayHeatmapAGE/pathway_alternatives/Heatmap_Pathways_AGE_{deg_method}_{celltype_column}_{rank_method}_{gene_sets}_{direction}.pdf"
     conda:
         "../envs/plotting.yaml"
     script:
-        "../Plotting/FigureS8.R"
+        "../Plotting/plot_pathway_heatmaps_age.R"
 
-rule plot_figureS8_primary:
+rule plot_pathway_heatmaps_age_primary:
     input:
         expand("Results/{Tissue}/Pathways/pathways_{deg_method}_for_{celltype_column}_preranked_{rank_method}_{gene_sets}_{direction}.csv",
                Tissue=TISSUES,
@@ -1294,54 +1294,54 @@ rule plot_figureS8_primary:
         direction       = config["Figures"]["primary_direction"],
         rank_method     = config["Figures"]["primary_rank_method"]
     output:
-        expand("Plots_For_Paper/Supplementary/S14A/Heatmap_Pathways_AGS_{deg_method}_{celltype_column}_{rank_method}_{gene_sets}_{direction}.pdf",
+        expand("Plots_For_Paper/Supplementary/PathwayHeatmapAGS/Heatmap_Pathways_AGS_{deg_method}_{celltype_column}_{rank_method}_{gene_sets}_{direction}.pdf",
                deg_method=config["Figures"]["primary_deg_method"],
                celltype_column=config["DEG"]["celltype_column"],
                rank_method=config["Figures"]["primary_rank_method"],
                gene_sets=config["Figures"]["primary_gene_sets"],
                direction=config["Figures"]["primary_direction"]),
-        expand("Plots_For_Paper/Supplementary/S14B/Heatmap_Pathways_AGE_{deg_method}_{celltype_column}_{rank_method}_{gene_sets}_{direction}.pdf",
+        expand("Plots_For_Paper/Supplementary/PathwayHeatmapAGE/Heatmap_Pathways_AGE_{deg_method}_{celltype_column}_{rank_method}_{gene_sets}_{direction}.pdf",
                deg_method=config["Figures"]["primary_deg_method"],
                celltype_column=config["DEG"]["celltype_column"],
                rank_method=config["Figures"]["primary_rank_method"],
                gene_sets=config["Figures"]["primary_gene_sets"],
                direction=config["Figures"]["primary_direction"]),
-        "Plots_For_Paper/Supplementary/S14/ImmunePathways_AGS_AGE.pdf",
-        svg_ags = expand("Plots_For_Paper/Supplementary/S14A/Heatmap_Pathways_AGS_{deg_method}_{celltype_column}_{rank_method}_{gene_sets}_{direction}.svg",
+        "Plots_For_Paper/Supplementary/ImmunePathwaysAge/ImmunePathways_AGS_AGE.pdf",
+        svg_ags = expand("Plots_For_Paper/Supplementary/PathwayHeatmapAGS/Heatmap_Pathways_AGS_{deg_method}_{celltype_column}_{rank_method}_{gene_sets}_{direction}.svg",
                deg_method=config["Figures"]["primary_deg_method"],
                celltype_column=config["DEG"]["celltype_column"],
                rank_method=config["Figures"]["primary_rank_method"],
                gene_sets=config["Figures"]["primary_gene_sets"],
                direction=config["Figures"]["primary_direction"])
     log:
-        "logs/plot_figureS8_primary.log"
+        "logs/plot_pathway_heatmaps_age_primary.log"
     conda:
         "../envs/plotting.yaml"
     script:
-        "../Plotting/FigureS8.R"
+        "../Plotting/plot_pathway_heatmaps_age.R"
 
 rule copy_ags_heatmap_to_figure4:
     input:
-        pdf = expand("Plots_For_Paper/Supplementary/S14A/Heatmap_Pathways_AGS_{deg_method}_{celltype_column}_{rank_method}_{gene_sets}_{direction}.pdf",
+        pdf = expand("Plots_For_Paper/Supplementary/PathwayHeatmapAGS/Heatmap_Pathways_AGS_{deg_method}_{celltype_column}_{rank_method}_{gene_sets}_{direction}.pdf",
                deg_method=config["Figures"]["primary_deg_method"],
                celltype_column=config["DEG"]["celltype_column"],
                rank_method=config["Figures"]["primary_rank_method"],
                gene_sets=config["Figures"]["primary_gene_sets"],
                direction=config["Figures"]["primary_direction"]),
-        svg = expand("Plots_For_Paper/Supplementary/S14A/Heatmap_Pathways_AGS_{deg_method}_{celltype_column}_{rank_method}_{gene_sets}_{direction}.svg",
+        svg = expand("Plots_For_Paper/Supplementary/PathwayHeatmapAGS/Heatmap_Pathways_AGS_{deg_method}_{celltype_column}_{rank_method}_{gene_sets}_{direction}.svg",
                deg_method=config["Figures"]["primary_deg_method"],
                celltype_column=config["DEG"]["celltype_column"],
                rank_method=config["Figures"]["primary_rank_method"],
                gene_sets=config["Figures"]["primary_gene_sets"],
                direction=config["Figures"]["primary_direction"])
     output:
-        pdf = expand("Plots_For_Paper/Figure4/Heatmap_Pathways_AGS_{deg_method}_{celltype_column}_{rank_method}_{gene_sets}_{direction}.pdf",
+        pdf = expand("Plots_For_Paper/AgeResponse/Heatmap_Pathways_AGS_{deg_method}_{celltype_column}_{rank_method}_{gene_sets}_{direction}.pdf",
                deg_method=config["Figures"]["primary_deg_method"],
                celltype_column=config["DEG"]["celltype_column"],
                rank_method=config["Figures"]["primary_rank_method"],
                gene_sets=config["Figures"]["primary_gene_sets"],
                direction=config["Figures"]["primary_direction"]),
-        svg = expand("Plots_For_Paper/Figure4/Heatmap_Pathways_AGS_{deg_method}_{celltype_column}_{rank_method}_{gene_sets}_{direction}.svg",
+        svg = expand("Plots_For_Paper/AgeResponse/Heatmap_Pathways_AGS_{deg_method}_{celltype_column}_{rank_method}_{gene_sets}_{direction}.svg",
                deg_method=config["Figures"]["primary_deg_method"],
                celltype_column=config["DEG"]["celltype_column"],
                rank_method=config["Figures"]["primary_rank_method"],
@@ -1391,7 +1391,7 @@ rule plot_degmethod_comparison:
     script:
         "../Plotting/FigureS_DEGMethodComparison.R"
 
-rule plot_figureS10b:
+rule plot_tissue_specific_deg_counts_age:
     input:
         "Analysis/Tissue_Specific_Age.csv"
     output:
@@ -1399,7 +1399,7 @@ rule plot_figureS10b:
     conda:
         "../envs/plotting.yaml"
     script:
-        "../Plotting/FigureS10B.R"
+        "../Plotting/plot_tissue_specific_deg_counts_age.R"
 
 rule plot_figure4_ora:
     input:
@@ -1409,14 +1409,14 @@ rule plot_figure4_ora:
         "Analysis/ORA_tissue_Age.csv",
         "Analysis/Tissue_Specific_Age.csv"
     output:
-        "Plots_For_Paper/Figure4/ORA_CellCluster_Immune_Age.pdf",
-        "Plots_For_Paper/Figure4/ORA_Tissue_Specific_Age.pdf"
+        "Plots_For_Paper/AgeResponse/ORA_CellCluster_Immune_Age.pdf",
+        "Plots_For_Paper/AgeResponse/ORA_Tissue_Specific_Age.pdf"
     conda:
         "../envs/plotting.yaml"
     script:
-        "../Plotting/FigureS10EF.R"
+        "../Plotting/plot_ora_cellcluster_and_tissue_age.R"
 
-rule plot_supplement10a:
+rule plot_gene_group_upset_age:
     input:
         "Analysis/Age_Specific.csv",
         "Analysis/Celltype_Specific_Age.csv",
@@ -1427,7 +1427,7 @@ rule plot_supplement10a:
     conda:
         "../envs/plotting.yaml"
     script:
-        "../Plotting/Supplement10A.R"
+        "../Plotting/plot_gene_group_upset_age.R"
 
 rule plot_supp_preprocessing_qc:
     input:
@@ -1436,8 +1436,8 @@ rule plot_supp_preprocessing_qc:
     params:
         qc_cells = expand("Results/{Tissue}/Preprocessing/QC_per_cell.csv.gz", Tissue=TISSUES)
     output:
-        plot  = "Plots_For_Paper/Supplementary/S1/Preprocessing_QC.pdf",
-        table = "Plots_For_Paper/Supplementary/S1/Preprocessing_QC_per_sample.csv"
+        plot  = "Plots_For_Paper/Supplementary/PreprocessingQC/Preprocessing_QC.pdf",
+        table = "Plots_For_Paper/Supplementary/PreprocessingQC/Preprocessing_QC_per_sample.csv"
     conda:
         "../envs/plotting.yaml"
     script:
@@ -1488,7 +1488,7 @@ rule build_datas2_sample_removal:
 
 rule generate_supplementary_tables:
     input:
-        qc_stats      = "Plots_For_Paper/Supplementary/S1/Preprocessing_QC_per_sample.csv",
+        qc_stats      = "Plots_For_Paper/Supplementary/PreprocessingQC/Preprocessing_QC_per_sample.csv",
         cell_counts   = "Analysis/cell_counts_per_sample.csv",
         removed       = "SupplementaryTables/DataS2_SampleRemoval.csv",
         qc_per_tissue = expand("data/precomputed/sample_qc_stats__{Tissue}.csv",
@@ -2153,18 +2153,18 @@ rule plotting_all:
         "Analysis/Condition_Age_MixedModel.csv",
         "Plots_For_Paper/Supplementary/Interaction_Model_Validation.pdf",
         "Paper_Numbers/paper_numbers.md",
-        "Plots_For_Paper/Figure1/Number_Cells_Overview.pdf",
-        "Plots_For_Paper/Figure1/Overview_CellID_DimPlot_NR.png",
-        "Plots_For_Paper/Figure1/DotPlot_CellGroups.pdf",
-        "Plots_For_Paper/Figure1/QPCA_compariative.pdf",
-        "Plots_For_Paper/Figure1/CorrelationAGandSP.pdf",
-        expand("Plots_For_Paper/Figure2/BarplotNumberDEGsPerTissue_SP_{deg_method}_{celltype_column}.pdf",
+        "Plots_For_Paper/Overview/Number_Cells_Overview.pdf",
+        "Plots_For_Paper/Overview/Overview_CellID_DimPlot_NR.png",
+        "Plots_For_Paper/Overview/DotPlot_CellGroups.pdf",
+        "Plots_For_Paper/Overview/QPCA_compariative.pdf",
+        "Plots_For_Paper/Overview/CorrelationAGandSP.pdf",
+        expand("Plots_For_Paper/SpaceResponse/BarplotNumberDEGsPerTissue_SP_{deg_method}_{celltype_column}.pdf",
                deg_method=config["DEG"]["method"], celltype_column=config["DEG"]["celltype_column"]),
-        expand("Plots_For_Paper/Figure2/ScatterPlotNumDEGs_4vs9_{deg_method}_{celltype_column}.pdf",
+        expand("Plots_For_Paper/SpaceResponse/ScatterPlotNumDEGs_4vs9_{deg_method}_{celltype_column}.pdf",
                deg_method=config["DEG"]["method"], celltype_column=config["DEG"]["celltype_column"]),
-        expand("Plots_For_Paper/Figure2/Histogram_mRNA_freq_{deg_method}_{celltype_column}.pdf",
+        expand("Plots_For_Paper/SpaceResponse/Histogram_mRNA_freq_{deg_method}_{celltype_column}.pdf",
                deg_method=config["DEG"]["method"], celltype_column=config["DEG"]["celltype_column"]),
-        expand("Plots_For_Paper/Figure2/PerMouseConsistency_limma-voom_{celltype_column}.pdf",
+        expand("Plots_For_Paper/SpaceResponse/PerMouseConsistency_limma-voom_{celltype_column}.pdf",
                celltype_column=config["DEG"]["celltype_column"]),
         "Plots_For_Paper/Supplementary/Pathway_Cluster_Heatmap.pdf",
         expand("Plots_For_Paper/Supplementary/Pathway_SPY_vs_SPO_{celltype_column}.pdf",
@@ -2173,61 +2173,61 @@ rule plotting_all:
                celltype_column=config["DEG"]["celltype_column"]),
         expand("Plots_For_Paper/Supplementary/Systemic_Genes_Heatmap_{deg_method}_{celltype_column}.pdf",
                deg_method=config["DEG"]["method"], celltype_column=config["DEG"]["celltype_column"]),
-        "Plots_For_Paper/Figure2/DotPlotRibosomal.pdf",
-        expand("Plots_For_Paper/Figure2/Pathway_SP_colored_{deg_method}_{celltype_column}_{rank_method}_{gene_sets}_{direction}.pdf",
+        "Plots_For_Paper/SpaceResponse/DotPlotRibosomal.pdf",
+        expand("Plots_For_Paper/SpaceResponse/Pathway_SP_colored_{deg_method}_{celltype_column}_{rank_method}_{gene_sets}_{direction}.pdf",
                deg_method=config["Figures"]["primary_deg_method"],
                celltype_column=config["DEG"]["celltype_column"],
                rank_method=config["Figures"]["primary_rank_method"],
                gene_sets=config["Figures"]["primary_gene_sets"],
                direction=config["Figures"]["primary_direction"]),
-        expand("Plots_For_Paper/Figure2/Pooled_top20_barplot_{deg_method}_{celltype_column}_{rank_method}_{gene_sets}_{direction}.pdf",
+        expand("Plots_For_Paper/SpaceResponse/Pooled_top20_barplot_{deg_method}_{celltype_column}_{rank_method}_{gene_sets}_{direction}.pdf",
                deg_method=config["Figures"]["primary_deg_method"],
                celltype_column=config["DEG"]["celltype_column"],
                rank_method=config["Figures"]["primary_rank_method"],
                gene_sets=config["Figures"]["primary_gene_sets"],
                direction=config["Figures"]["primary_direction"]),
-        expand_methods_ranks("Plots_For_Paper/Figure2/pathway_alternatives/Pathway_SP_colored_{deg_method}_{celltype_column}_{rank_method}_{gene_sets}_{direction}.pdf",
+        expand_methods_ranks("Plots_For_Paper/SpaceResponse/pathway_alternatives/Pathway_SP_colored_{deg_method}_{celltype_column}_{rank_method}_{gene_sets}_{direction}.pdf",
                celltype_column=config["DEG"]["celltype_column"],
                gene_sets=config["GSEA"]["gene_sets"],
                direction=config["GSEA"]["direction"]),
-        "Plots_For_Paper/Figure3/Upset_Gene_Groups.pdf",
-        "Plots_For_Paper/Figure3/Number_Specific_Tissue_DEGs.pdf",
-        "Plots_For_Paper/Figure3/Number_Specific_CellGroup_DEGs.pdf",
-        "Plots_For_Paper/Figure3/ORA_CellCluster_ByTissue.pdf",
-        "Plots_For_Paper/Figure3/ORA_Tissue_ByCelltype.pdf",
-        "Plots_For_Paper/Figure3/Pathways_CellCluster.pdf",
-        "Plots_For_Paper/Figure3/Overview_Specific_RNA.pdf",
-        expand("Plots_For_Paper/Figure4/BarplotNumberDEGsPerTissue_AG_{deg_method}_{celltype_column}.pdf",
+        "Plots_For_Paper/SpaceSpecificity/Upset_Gene_Groups.pdf",
+        "Plots_For_Paper/SpaceSpecificity/Number_Specific_Tissue_DEGs.pdf",
+        "Plots_For_Paper/SpaceSpecificity/Number_Specific_CellGroup_DEGs.pdf",
+        "Plots_For_Paper/SpaceSpecificity/ORA_CellCluster_ByTissue.pdf",
+        "Plots_For_Paper/SpaceSpecificity/ORA_Tissue_ByCelltype.pdf",
+        "Plots_For_Paper/SpaceSpecificity/Pathways_CellCluster.pdf",
+        "Plots_For_Paper/SpaceSpecificity/Overview_Specific_RNA.pdf",
+        expand("Plots_For_Paper/AgeResponse/BarplotNumberDEGsPerTissue_AG_{deg_method}_{celltype_column}.pdf",
                deg_method=config["DEG"]["method"], celltype_column=config["DEG"]["celltype_column"]),
-        expand("Plots_For_Paper/Figure4/ScatterPlotNumDEGs_HCvsLAR_{deg_method}_{celltype_column}.pdf",
+        expand("Plots_For_Paper/AgeResponse/ScatterPlotNumDEGs_HCvsLAR_{deg_method}_{celltype_column}.pdf",
                deg_method=config["DEG"]["method"], celltype_column=config["DEG"]["celltype_column"]),
-        expand("Plots_For_Paper/Figure4/Significant_Correlations_AG_{deg_method}_{celltype_column}.pdf",
+        expand("Plots_For_Paper/AgeResponse/Significant_Correlations_AG_{deg_method}_{celltype_column}.pdf",
                deg_method=config["DEG"]["method"], celltype_column=config["DEG"]["celltype_column"]),
-        expand("Plots_For_Paper/Figure4/Pathway_AG_colored_{deg_method}_{celltype_column}_{rank_method}_{gene_sets}_{direction}.pdf",
+        expand("Plots_For_Paper/AgeResponse/Pathway_AG_colored_{deg_method}_{celltype_column}_{rank_method}_{gene_sets}_{direction}.pdf",
                deg_method=config["Figures"]["primary_deg_method"],
                celltype_column=config["DEG"]["celltype_column"],
                rank_method=config["Figures"]["primary_rank_method"],
                gene_sets=config["Figures"]["primary_gene_sets"],
                direction=config["Figures"]["primary_direction"]),
-        "Plots_For_Paper/Figure4/Age_Recurrent_Sets.pdf",
-        "Plots_For_Paper/Figure4/Age_NES_Concordance.pdf",
-        "Plots_For_Paper/Figure4/Age_Inflammation_PerMouse.pdf",
-        expand_methods_ranks("Plots_For_Paper/Figure4/pathway_alternatives/Pathway_AG_colored_{deg_method}_{celltype_column}_{rank_method}_{gene_sets}_{direction}.pdf",
+        "Plots_For_Paper/AgeResponse/Age_Recurrent_Sets.pdf",
+        "Plots_For_Paper/AgeResponse/Age_NES_Concordance.pdf",
+        "Plots_For_Paper/AgeResponse/Age_Inflammation_PerMouse.pdf",
+        expand_methods_ranks("Plots_For_Paper/AgeResponse/pathway_alternatives/Pathway_AG_colored_{deg_method}_{celltype_column}_{rank_method}_{gene_sets}_{direction}.pdf",
                celltype_column=config["DEG"]["celltype_column"],
                gene_sets=config["GSEA"]["gene_sets"],
                direction=config["GSEA"]["direction"]),
-        expand("Plots_For_Paper/Figure4/DotPlot_SpecificityScore_{deg_method}_{celltype_column}.pdf",
+        expand("Plots_For_Paper/AgeResponse/DotPlot_SpecificityScore_{deg_method}_{celltype_column}.pdf",
                deg_method=config["Figures"]["primary_deg_method"],
                celltype_column=config["DEG"]["celltype_column"]),
-        "Plots_For_Paper/Figure4/ORA_CellCluster_Immune_Age.pdf",
-        "Plots_For_Paper/Figure4/ORA_Tissue_Specific_Age.pdf",
-        expand("Plots_For_Paper/Figure4/Heatmap_Pathways_AGS_{deg_method}_{celltype_column}_{rank_method}_{gene_sets}_{direction}.pdf",
+        "Plots_For_Paper/AgeResponse/ORA_CellCluster_Immune_Age.pdf",
+        "Plots_For_Paper/AgeResponse/ORA_Tissue_Specific_Age.pdf",
+        expand("Plots_For_Paper/AgeResponse/Heatmap_Pathways_AGS_{deg_method}_{celltype_column}_{rank_method}_{gene_sets}_{direction}.pdf",
                deg_method=config["Figures"]["primary_deg_method"],
                celltype_column=config["DEG"]["celltype_column"],
                rank_method=config["Figures"]["primary_rank_method"],
                gene_sets=config["Figures"]["primary_gene_sets"],
                direction=config["Figures"]["primary_direction"]),
-        expand("Plots_For_Paper/Figure4/Heatmap_Pathways_AGS_{deg_method}_{celltype_column}_{rank_method}_{gene_sets}_{direction}.svg",
+        expand("Plots_For_Paper/AgeResponse/Heatmap_Pathways_AGS_{deg_method}_{celltype_column}_{rank_method}_{gene_sets}_{direction}.svg",
                deg_method=config["Figures"]["primary_deg_method"],
                celltype_column=config["DEG"]["celltype_column"],
                rank_method=config["Figures"]["primary_rank_method"],
@@ -2235,7 +2235,7 @@ rule plotting_all:
                direction=config["Figures"]["primary_direction"]),
         "Plots_For_Paper/Supplementary/CirclePlotCl9.pdf",
         "Plots_For_Paper/Supplementary/NumberCells_Overview.pdf",
-        expand("Plots_For_Paper/Figure2/Heatmap_Pathways_POOLED_" + PW_SUFFIX + ".pdf",
+        expand("Plots_For_Paper/SpaceResponse/Heatmap_Pathways_POOLED_" + PW_SUFFIX + ".pdf",
                **PRIMARY_PW),
         expand("Plots_For_Paper/Supplementary/Heatmap_Pathways_SPY_" + PW_SUFFIX + ".pdf",
                **PRIMARY_PW),
@@ -2243,16 +2243,16 @@ rule plotting_all:
                **PRIMARY_PW),
         expand("Plots_For_Paper/Supplementary/Heatmap_Pathways_Combined_" + PW_SUFFIX + ".pdf",
                **PRIMARY_PW),
-        expand("Plots_For_Paper/Supplementary/S5/Heatmap_Pathways_SPY_SPO_" + PW_SUFFIX + ".pdf",
+        expand("Plots_For_Paper/Supplementary/AUCCConcordance/Heatmap_Pathways_SPY_SPO_" + PW_SUFFIX + ".pdf",
                **PRIMARY_PW),
         expand_methods_ranks("Plots_For_Paper/Supplementary/pathway_alternatives/Heatmap_Pathways_SPY_{deg_method}_{celltype_column}_{rank_method}_{gene_sets}_{direction}.pdf",
                celltype_column=config["DEG"]["celltype_column"],
                gene_sets=config["GSEA"]["gene_sets"],
                direction=config["GSEA"]["direction"]),
-        "Plots_For_Paper/Supplementary/S8/TissueSpecific_ECM_DEGs.pdf",
+        "Plots_For_Paper/Supplementary/TissueSpecificDEGs/TissueSpecific_ECM_DEGs.pdf",
         expand("Plots_For_Paper/Supplementary/Deregulated_Ribosomal_Genes_{deg_method}_{celltype_column}.pdf",
                deg_method=config["DEG"]["method"], celltype_column=config["DEG"]["celltype_column"]),
-        "Plots_For_Paper/Supplementary/S14/ImmunePathways_AGS_AGE.pdf",
+        "Plots_For_Paper/Supplementary/ImmunePathwaysAge/ImmunePathways_AGS_AGE.pdf",
         "Plots_For_Paper/Supplementary/Upset_Gene_Groups_Age.pdf",
         expand("Plots_For_Paper/Supplementary/Ranking_Comparison_{deg_method}_{celltype_column}_{gene_sets}_{direction}.pdf",
                deg_method=config["DEG"]["method"], celltype_column=config["DEG"]["celltype_column"],
@@ -2279,29 +2279,29 @@ rule plotting_all:
         "Plots_For_Paper/CellChat/CellChat_SCAT_ICAM_LAR.pdf",
         "Plots_For_Paper/CellChat/CellChat_SCAT_THBS_HC.pdf",
         "Plots_For_Paper/CellChat/CellChat_SCAT_THBS_LAR.pdf",
-        "Plots_For_Paper/Supplementary/S15/Similarities_Tissues.pdf",
+        "Plots_For_Paper/Supplementary/TissueSimilarity/Similarities_Tissues.pdf",
         "Plots_For_Paper/Supplementary/S14C_Similarities_Celltypes.pdf",
         "Plots_For_Paper/Supplementary/SimilarityHeatmaps",
-        "Plots_For_Paper/Supplementary/S1/Preprocessing_QC.pdf",
+        "Plots_For_Paper/Supplementary/PreprocessingQC/Preprocessing_QC.pdf",
         "CheckAndFixAnnotation/ManualAnnotation_Marker",
-        "Plots_For_Paper/Supplementary/S2/MarkerDotplots.pdf",
-        "Plots_For_Paper/Supplementary/S3/ClusterComposition.pdf",
-        "Plots_For_Paper/Supplementary/S4/Stability.pdf",
-        "Plots_For_Paper/Supplementary/S5/AUCC_Concordance.pdf",
+        "Plots_For_Paper/Supplementary/MarkerDotplots/MarkerDotplots.pdf",
+        "Plots_For_Paper/Supplementary/ClusterComposition/ClusterComposition.pdf",
+        "Plots_For_Paper/Supplementary/Stability/Stability.pdf",
+        "Plots_For_Paper/Supplementary/AUCCConcordance/AUCC_Concordance.pdf",
         "Plots_For_Paper/ResponseToReviewers/MethodAgreement.pdf",
         "Plots_For_Paper/Supplementary/PooledVsStratified.pdf",
-        "Plots_For_Paper/Supplementary/S7/ECM_Heatmap_SPY.pdf",
-        "Plots_For_Paper/Supplementary/S7/ECM_Heatmap_SPO.pdf",
-        "Plots_For_Paper/Supplementary/S7/ECM_Heatmap_Significant.pdf",
-        "Plots_For_Paper/Supplementary/S8/TissueSpecific_ECM_DEGs.pdf",
-        "Plots_For_Paper/Supplementary/S9A/CellClusterSpecific_DEGs.pdf",
-        "Plots_For_Paper/Supplementary/S10/CellCluster_Pathways.pdf",
-        "Plots_For_Paper/Supplementary/S11/RibosomalScatter.pdf",
+        "Plots_For_Paper/Supplementary/ECMHeatmap/ECM_Heatmap_SPY.pdf",
+        "Plots_For_Paper/Supplementary/ECMHeatmap/ECM_Heatmap_SPO.pdf",
+        "Plots_For_Paper/Supplementary/ECMHeatmap/ECM_Heatmap_Significant.pdf",
+        "Plots_For_Paper/Supplementary/TissueSpecificDEGs/TissueSpecific_ECM_DEGs.pdf",
+        "Plots_For_Paper/Supplementary/CellClusterSpecificDEGs/CellClusterSpecific_DEGs.pdf",
+        "Plots_For_Paper/Supplementary/CellClusterPathways/CellCluster_Pathways.pdf",
+        "Plots_For_Paper/Supplementary/RibosomalScatter/RibosomalScatter.pdf",
         "Plots_For_Paper/ResponseToReviewers/RibosomalScatter_BothMethods.pdf",
-        "Plots_For_Paper/Supplementary/S12/InteractionModel_TopGenes.pdf",
-        "Plots_For_Paper/Supplementary/S14/ImmunePathways_AGS_AGE.pdf",
-        "Plots_For_Paper/Supplementary/S15/Similarity_AGS.pdf",
-        "Plots_For_Paper/Supplementary/S16/Marrow_AgeChanges.pdf",
+        "Plots_For_Paper/Supplementary/InteractionModel/InteractionModel_TopGenes.pdf",
+        "Plots_For_Paper/Supplementary/ImmunePathwaysAge/ImmunePathways_AGS_AGE.pdf",
+        "Plots_For_Paper/Supplementary/TissueSimilarity/Similarity_AGS.pdf",
+        "Plots_For_Paper/Supplementary/MarrowAgeChanges/Marrow_AgeChanges.pdf",
         "Plots_For_Paper/Supplementary/FigureS_WilcoxAgeSecondary.pdf",
         "Plots_For_Paper/Supplementary/InteractionPerMouse.pdf",
         "SupplementaryTables/DataS1_SampleOverview.csv",
@@ -2312,17 +2312,17 @@ rule plotting_all:
         "SupplementaryTables/DataS7_ORAResults.csv.gz",
         "SupplementaryTables/DataS12_GSEA_Ranking_Robustness.csv"
 
-ASSEMBLED_FIGURES = ["Figure1", "Figure2", "Figure3", "Figure4",
-                     "FigureS4",
-                     "FigureS5",
-                     "FigureS6",
-                     "FigureS7",
-                     "FigureS8",
-                     "FigureS9",
-                     "FigureS11",
-                     "FigureS12",
-                     "FigureS14",
-                     "FigureS15"]
+ASSEMBLED_FIGURES = ["Overview_Variance", "SpaceResponse_Recurrent", "SpaceSpecificity", "AgeResponse_Pathways",
+                     "PooledVsStrata",
+                     "AnalysisStability",
+                     "RecurrentGenesDetail",
+                     "PathwayAlternatives",
+                     "CellChatSCAT",
+                     "TissueClusterSpecificDetail",
+                     "AgeBurdenAndPathways",
+                     "InteractionModel",
+                     "SimilarityAndSpecificity",
+                     "InteractionPerMouse"]
 
 VELOCITY_ASSEMBLY_PANELS = []
 
@@ -2359,10 +2359,10 @@ rule assemble_figures:
         "../Scripts/assemble_figures.R"
 
 SUBMISSION_STANDALONE = [
-    "Plots_For_Paper/Supplementary/S1/Preprocessing_QC.pdf",
-    "Plots_For_Paper/Supplementary/S2/MarkerDotplots.pdf",
-    "Plots_For_Paper/Supplementary/S3/ClusterComposition.pdf",
-    "Plots_For_Paper/Figure3/Pathways_CellCluster_Supplement.pdf",
+    "Plots_For_Paper/Supplementary/PreprocessingQC/Preprocessing_QC.pdf",
+    "Plots_For_Paper/Supplementary/MarkerDotplots/MarkerDotplots.pdf",
+    "Plots_For_Paper/Supplementary/ClusterComposition/ClusterComposition.pdf",
+    "Plots_For_Paper/SpaceSpecificity/Pathways_CellCluster_Supplement.pdf",
     "Plots_For_Paper/Supplementary/FigureS_WilcoxAgeSecondary.pdf",
     "Plots_For_Paper/Supplementary/InteractionPerMouse.pdf",
 ]

@@ -32,7 +32,7 @@ for (tissue in Tissues) {
 }
 
 if (is.null(degs_collected) || nrow(degs_collected) == 0) {
-  message("No DEG files found for Figure4G — writing placeholder")
+  message("No DEG files found for plot_specificity_score_dotplot — writing placeholder")
   pdf(snakemake@output$plot[[1]]); plot.new(); title("No data available"); dev.off()
   quit(save = "no", status = 0)
 }

@@ -31,7 +31,7 @@ placeholder <- function(out, msg = "No data available") {
 }
 
 if (is.null(pw_collected)) {
-  message("No pathway files found for Figure2E — writing placeholder outputs")
+  message("No pathway files found for plot_pathway_breadth_space — writing placeholder outputs")
   placeholder(snakemake@output[[1]])
   placeholder(snakemake@output[[2]])
   quit(save = "no", status = 0)

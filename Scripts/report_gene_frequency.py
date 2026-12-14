@@ -129,7 +129,7 @@ def cooccurrence(gene, method, subset_group=""):
           "anti-conservative.\n")
 
 def load_cluster_map(path="data/celltype_info_updated.csv"):
-    """(CellOntology_Name, tissue) -> Overview2 cluster, as Figure2C.R assigns."""
+    """(CellOntology_Name, tissue) -> Overview2 cluster, as plot_systemic_gene_frequency.R assigns."""
     mapping = {}
     if not os.path.exists(path):
         sys.exit(f"Missing {path}")
@@ -233,7 +233,7 @@ def main():
     ap.add_argument("--top", type=int, default=25, help="genes listed per contrast")
     ap.add_argument("--systemic", type=int, default=25,
                     help="cell-type threshold for the Results-text claim; "
-                         "matches SYSTEMIC_THRESH in Figure2C.R. The old "
+                         "matches SYSTEMIC_THRESH in plot_systemic_gene_frequency.R. The old "
                          "default of 35 was the Wilcoxon-era value and "
                          "selects no genes under the pooled pseudobulk model")
     ap.add_argument("--cluster-thresh", type=int, default=12,
@@ -382,7 +382,7 @@ def emit_values(values, args, ranked, cells, tissues, up_cells, down_cells):
     mt = [g for g in recur if MT_PAT.match(g)]
     other = [g for g in recur if g not in rib and g not in mt]
 
-    values.add("recurrent_thresh", cut, "Figure2C.R: SYSTEMIC_THRESH")
+    values.add("recurrent_thresh", cut, "plot_systemic_gene_frequency.R: SYSTEMIC_THRESH")
     values.add("recurrent_genes_n", len(recur), src,
                f"genes DE in >= {cut} cell type x tissue units, pooled contrast")
     values.add("recurrent_genes_ribosomal_n", len(rib), src)

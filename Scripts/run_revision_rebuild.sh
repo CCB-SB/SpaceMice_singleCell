@@ -12,12 +12,12 @@ step0_preflight() {
 
 step1_pathway_panels() {
   $SM --rerun-triggers mtime input code params \
-      "Plots_For_Paper/Figure4/Pathway_AG_colored_limma-voom_CellOntology_Name_stat_go_all.pdf" \
-      "Plots_For_Paper/Supplementary/S4/PseudobulkValidation.pdf" \
+      "Plots_For_Paper/AgeResponse/Pathway_AG_colored_limma-voom_CellOntology_Name_stat_go_all.pdf" \
+      "Plots_For_Paper/Supplementary/Stability/PseudobulkValidation.pdf" \
       2>&1 | tee logs/revision/01_pathway_panels.log
 
   $SM --dry-run \
-      "Plots_For_Paper/Figure2/Pathway_SP_colored_limma-voom_CellOntology_Name_stat_go_all.pdf" \
+      "Plots_For_Paper/SpaceResponse/Pathway_SP_colored_limma-voom_CellOntology_Name_stat_go_all.pdf" \
       2>&1 | tee -a logs/revision/01_pathway_panels.log
 }
 
@@ -40,7 +40,7 @@ step4_pvca() {
   $SM --rerun-triggers mtime input code params \
       Results/QPCA_Celltype_Tissue.csv \
       2>&1 | tee logs/revision/04_pvca.log
-  $SM "Plots_For_Paper/Figure1/PVCA.pdf" 2>&1 | tee -a logs/revision/04_pvca.log || \
+  $SM "Plots_For_Paper/Overview/PVCA.pdf" 2>&1 | tee -a logs/revision/04_pvca.log || \
       echo "NOTE: check the actual Figure 1F output name in rules/plotting.Snakefile"
   Rscript --vanilla Scripts/generate_results_stats.R \
       2>&1 | tee logs/revision/04_results_stats.log
@@ -49,8 +49,8 @@ step4_pvca() {
 step5_ora_donor_level() {
   $SM --rerun-triggers mtime input code params \
       "Plots_For_Paper/ORA_Space" "Plots_For_Paper/ORA_Age" \
-      "Plots_For_Paper/Supplementary/S7/ECM_Heatmap_SPY.pdf" \
-      "Plots_For_Paper/Supplementary/S15/Similarity_AGS.pdf" \
+      "Plots_For_Paper/Supplementary/ECMHeatmap/ECM_Heatmap_SPY.pdf" \
+      "Plots_For_Paper/Supplementary/TissueSimilarity/Similarity_AGS.pdf" \
       2>&1 | tee logs/revision/05_ora.log
   echo
   echo "Now LOOK AT: S7/ECM_Heatmap_*.pdf and S15/*.pdf -- both change content."
@@ -64,12 +64,12 @@ step5b_figure2_panels() {
   $SM --rerun-triggers mtime input code params \
       "Plots_For_Paper/CellChat/CellChat_SCAT_COLLAGEN_HC.svg" \
       "Plots_For_Paper/CellChat/CellChat_SCAT_COLLAGEN_LAR.svg" \
-      "Plots_For_Paper/Figure2/Pathway_SP_colored_limma-voom_CellOntology_Name_stat_go_all.pdf" \
-      "Plots_For_Paper/Figure2/Heatmap_Pathways_POOLED_limma-voom_CellOntology_Name_stat_go_all.pdf" \
+      "Plots_For_Paper/SpaceResponse/Pathway_SP_colored_limma-voom_CellOntology_Name_stat_go_all.pdf" \
+      "Plots_For_Paper/SpaceResponse/Heatmap_Pathways_POOLED_limma-voom_CellOntology_Name_stat_go_all.pdf" \
       2>&1 | tee logs/revision/05b_figure2_panels.log
 
   $SM --rerun-triggers mtime input code params \
-      "Plots_For_Paper/Assembled/Figure2.pdf" \
+      "Plots_For_Paper/Assembled/SpaceResponse_Recurrent.pdf" \
       2>&1 | tee -a logs/revision/05b_figure2_panels.log
 
   echo
@@ -81,12 +81,12 @@ step5b_figure2_panels() {
 
 step6_figure3() {
   $SM --rerun-triggers mtime input code params \
-      "Plots_For_Paper/Figure3/Upset_Gene_Groups.pdf" \
-      "Plots_For_Paper/Figure3/Number_Specific_Tissue_DEGs.pdf" \
-      "Plots_For_Paper/Figure3/Number_Specific_CellGroup_DEGs.pdf" \
-      "Plots_For_Paper/Figure3/Pathways_CellCluster.pdf" \
-      "Plots_For_Paper/Figure3/ORA_CellCluster_ByTissue.pdf" \
-      "Plots_For_Paper/Figure3/Overview_Specific_RNA.pdf" \
+      "Plots_For_Paper/SpaceSpecificity/Upset_Gene_Groups.pdf" \
+      "Plots_For_Paper/SpaceSpecificity/Number_Specific_Tissue_DEGs.pdf" \
+      "Plots_For_Paper/SpaceSpecificity/Number_Specific_CellGroup_DEGs.pdf" \
+      "Plots_For_Paper/SpaceSpecificity/Pathways_CellCluster.pdf" \
+      "Plots_For_Paper/SpaceSpecificity/ORA_CellCluster_ByTissue.pdf" \
+      "Plots_For_Paper/SpaceSpecificity/Overview_Specific_RNA.pdf" \
       2>&1 | tee logs/revision/06_figure3.log
 }
 

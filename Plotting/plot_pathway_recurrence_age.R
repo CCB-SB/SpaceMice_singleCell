@@ -31,7 +31,7 @@ for (tissue in Tissues){
 }
 
 if (is.na(pw_collected)[1]) {
-  message("No pathway files found for Figure4E — writing placeholder output")
+  message("No pathway files found for plot_pathway_recurrence_age — writing placeholder output")
   pdf(snakemake@output[[1]]); plot.new(); title("No data available"); dev.off()
   quit(save = "no", status = 0)
 }
